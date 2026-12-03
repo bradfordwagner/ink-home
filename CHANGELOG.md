@@ -23,6 +23,9 @@
   is never overwritten.
 - Reading progress on file shortcuts, from Boox's library database when the
   firmware shares it. Kindle doesn't share its position, so Kindle tiles have none.
+- Registers as a home app, so it can be picked under Settings > Default apps >
+  Desktop on firmware that allows it (Palma 3). The Home-button router stays for
+  older firmware that doesn't.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0

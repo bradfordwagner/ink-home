@@ -32,8 +32,10 @@
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Ink">
 
-        <!-- No HOME category on purpose. Boox firmware refuses the Home role to
-             other apps, so Home presses come in through HomeRouter instead. -->
+        <!-- Registered as a home app: newer Boox firmware (Palma 3) lists it under
+             Settings > Default apps > Desktop. Older firmware (Go 10.3, 4.2)
+             refuses the Home role to other apps; there Home presses still come
+             in through HomeRouter. -->
         <activity
             android:name=".HomeActivity"
             android:exported="true"
@@ -44,6 +46,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
