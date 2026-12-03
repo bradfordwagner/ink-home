@@ -11,19 +11,17 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
-import android.net.ConnectivityManager;
-import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
+import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -73,17 +71,19 @@ public class HomeActivity extends Activity {
     private TextView listLabel, listToggle, editLink;
     /** Showing every app rather than just the pinned ones. */
     private boolean showAll;
-    private OwnerLine owner;
-    private TextView batteryText, uptimeText;
-    private ImageView wifiIcon;
+    private TextView batteryText;
+    private float builtAtZoom;
     private Glyph batteryGlyph;
+    private LinearLayout searchRow;
+    private EditText searchField;
+    private TextView findLink;
+    /** What's typed in find, or null when find is closed. */
+    private String query;
 
     private final BroadcastReceiver ticker = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_BATTERY_CHANGED.equals(intent.getAction())) showBattery(intent);
-            showWifi();
-            showClockBits();
+            showBattery(intent);
         }
     };
 
@@ -133,29 +133,35 @@ public class HomeActivity extends Activity {
         prefs = new Prefs(this);
         BwIcon.forget();
         compact = Screen.isCompact(this);
+        builtAtZoom = Zoom.level(this);
         setContentView(buildUi());
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        // size changed on the personalize screen: rebuild at the new size
+        if (Math.abs(Zoom.level(this) - builtAtZoom) > 0.001f) {
+            recreate();
+            return;
+        }
         loadApps();
         loadBooks();
         // covers, titles and progress arrive in the background
         Covers.fillIn(this, this::loadBooks);
         Progress.refresh(this, this::loadBooks);
-        showOwner();
-        IntentFilter filter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
-        filter.addAction(Intent.ACTION_TIME_TICK);
-        showBattery(registerReceiver(ticker, filter));
-        showWifi();
-        showClockBits();
+        // the clock redraws itself once a minute; the battery when it changes
+        showBattery(registerReceiver(ticker, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        unregisterReceiver(ticker);
+        try {
+            unregisterReceiver(ticker);
+        } catch (IllegalArgumentException ignored) {
+            // onResume left early to rebuild at a new size, before registering
+        }
     }
 
     @Override
@@ -166,7 +172,8 @@ public class HomeActivity extends Activity {
             showAll = false;
             loadApps();
         }
-        if (reorderingBooks) {
+        closeFind();
+                if (reorderingBooks) {
             reorderingBooks = false;
             pickedBook = -1;
             loadBooks();
@@ -199,6 +206,7 @@ public class HomeActivity extends Activity {
         lists.addView(bookGrid, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
         lists.addView(rule(), ruleParams(dp(1), dp(14, 10), dp(8, 4)));
         lists.addView(listHeader(), widthMatch(dp(36, 30)));
+        lists.addView(searchRow(), widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
 
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(compact ? COLUMNS_COMPACT : COLUMNS);
@@ -225,7 +233,6 @@ public class HomeActivity extends Activity {
         root.setBackgroundColor(Color.WHITE);
         root.addView(page, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        root.addView(statusLine(), widthMatch(dp(62, 46)));
         return root;
     }
 
@@ -240,7 +247,29 @@ public class HomeActivity extends Activity {
         left.addView(clock("d MMMM yyyy", "d MMMM yyyy", sp(25, 15), fonts.serif, GRAPHITE));
         box.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        box.addView(clock("h:mm a", "HH:mm", sp(34, 22), fonts.serif, INK));
+        // time, with the battery tucked underneath
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.END);
+        right.addView(clock("h:mm a", "HH:mm", sp(34, 22), fonts.serif, INK));
+        LinearLayout batt = new LinearLayout(this);
+        batt.setOrientation(LinearLayout.HORIZONTAL);
+        batt.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        batteryGlyph = new Glyph(Glyph.Kind.BATTERY, 1.6f, INK);
+        batt.addView(icon(batteryGlyph), sized(dp(24, 17), dp(24, 17), 0, dp(6, 4)));
+        batteryText = text("", sp(17, 12), fonts.mono, INK);
+        batt.addView(batteryText);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = dp(6, 4);
+        right.addView(batt, bp);
+        box.addView(right);
+
+        // hold the date and time to personalize
+        box.setOnLongClickListener(v -> {
+            startActivity(new Intent(this, PersonalizeActivity.class));
+            return true;
+        });
         return box;
     }
 
@@ -266,6 +295,97 @@ public class HomeActivity extends Activity {
         return r;
     }
 
+    /** Find: a line to type in, and cancel. Hidden until "find" is tapped. */
+    private View searchRow() {
+        searchRow = new LinearLayout(this);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        searchRow.setPadding(0, dp(4), 0, dp(10, 8));
+
+        searchField = new EditText(this);
+        searchField.setHint("app name");
+        searchField.setHintTextColor(GRAPHITE);
+        searchField.setTextColor(INK);
+        searchField.setTextSize(sp(20, 15));
+        searchField.setTypeface(fonts.mono);
+        searchField.setSingleLine(true);
+        searchField.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        searchField.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        android.graphics.drawable.GradientDrawable line = new android.graphics.drawable.GradientDrawable();
+        line.setColor(Color.WHITE);
+        line.setStroke(dp(1.5f), INK);
+        searchField.setBackground(line);
+        searchField.setPadding(dp(12, 8), dp(8, 6), dp(12, 8), dp(8, 6));
+        searchField.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence t, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence t, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable t) {
+                if (query == null) return;
+                query = t.toString().trim();
+                loadApps();
+            }
+        });
+        // Enter / Go opens the top match
+        searchField.setOnEditorActionListener((v, action, e) -> {
+            if (appGrid.getChildCount() > 0) appGrid.getChildAt(0).performClick();
+            return true;
+        });
+        searchRow.addView(searchField, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView cancel = text("cancel", sp(15, 12), fonts.mono, INK);
+        cancel.setPaintFlags(cancel.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        cancel.setPadding(dp(16), dp(8), 0, dp(8));
+        cancel.setOnClickListener(v -> closeFind());
+        searchRow.addView(cancel);
+        searchRow.setVisibility(View.GONE);
+        return searchRow;
+    }
+
+    private void openFind() {
+        query = "";
+        searchField.setText("");
+        searchRow.setVisibility(View.VISIBLE);
+        searchField.requestFocus();
+        keyboard(true);
+        loadApps();
+    }
+
+    private void closeFind() {
+        if (query == null) return;
+        query = null;
+        keyboard(false);
+        searchField.clearFocus();
+        searchRow.setVisibility(View.GONE);
+        loadApps();
+    }
+
+    private void keyboard(boolean show) {
+        android.view.inputmethod.InputMethodManager im =
+                getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (im == null) return;
+        if (show) im.showSoftInput(searchField, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        else im.hideSoftInputFromWindow(searchField.getWindowToken(), 0);
+    }
+
+    /**
+     * Matching apps, best first: names that start with the query, then names
+     * with a word that does, then names that contain it anywhere.
+     */
+    private static List<Apps.App> matches(List<Apps.App> apps, String q) {
+        String needle = q.toLowerCase(Locale.ROOT);
+        List<Apps.App> starts = new ArrayList<>(), words = new ArrayList<>(), inside = new ArrayList<>();
+        for (Apps.App a : apps) {
+            String name = a.label.toLowerCase(Locale.ROOT);
+            if (name.startsWith(needle)) starts.add(a);
+            else if (name.contains(" " + needle)) words.add(a);
+            else if (name.contains(needle)) inside.add(a);
+        }
+        starts.addAll(words);
+        starts.addAll(inside);
+        return starts;
+    }
+
     /** "favorites" on the left, a switch to the other list on the right. */
     private View listHeader() {
         LinearLayout box = new LinearLayout(this);
@@ -274,6 +394,14 @@ public class HomeActivity extends Activity {
 
         listLabel = text("", sp(15, 12), fonts.monoBold, INK);
         box.addView(listLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        findLink = text("find", sp(15, 12), fonts.mono, INK);
+        findLink.setPaintFlags(findLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        findLink.setGravity(Gravity.CENTER_VERTICAL);
+        findLink.setPadding(dp(16), 0, dp(8), 0);
+        findLink.setOnClickListener(v -> openFind());
+        box.addView(findLink, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
         editLink = text("", sp(15, 12), fonts.mono, INK);
         editLink.setPaintFlags(editLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
@@ -294,37 +422,6 @@ public class HomeActivity extends Activity {
         box.addView(listToggle, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
         return box;
-    }
-
-    /** Owner on the left, device state on the right. Hold it to personalize. */
-    private View statusLine() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(INK);
-        bar.setPadding(dp(58, 20), 0, dp(58, 20), 0);
-
-        owner = new OwnerLine(this);
-        bar.addView(owner, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-
-        uptimeText = text("", sp(17, 12), fonts.mono, Color.WHITE);
-        bar.addView(uptimeText);
-        wifiIcon = icon(new Glyph(Glyph.Kind.WIFI, 2f, Color.WHITE));
-        bar.addView(wifiIcon, sized(dp(22, 15), dp(22, 15), dp(24, 12), 0));
-        batteryGlyph = new Glyph(Glyph.Kind.BATTERY, 1.8f, Color.WHITE);
-        bar.addView(icon(batteryGlyph), sized(dp(27, 19), dp(27, 19), dp(22, 10), dp(9, 5)));
-        batteryText = text("", sp(17, 12), fonts.mono, Color.WHITE);
-        bar.addView(batteryText);
-
-        bar.setOnLongClickListener(v -> {
-            startActivity(new Intent(this, PersonalizeActivity.class));
-            return true;
-        });
-        return bar;
-    }
-
-    private void showOwner() {
-        owner.show(prefs.name(), prefs.title(), prefs.mark(), "hold here to add your name");
     }
 
     // ---- reading row
@@ -600,6 +697,7 @@ public class HomeActivity extends Activity {
         Set<String> pins = new HashSet<>(order);
         List<Apps.App> pinned = Apps.favorites(apps, order);
         boolean favoritesOnly = !showAll && !pinned.isEmpty();
+        boolean finding = query != null;
 
         if (pinned.isEmpty()) {
             listLabel.setText("all apps");
@@ -612,12 +710,28 @@ public class HomeActivity extends Activity {
             listToggle.setText(favoritesOnly ? "all apps \u203A" : "\u2039 favorites");
         }
 
+        if (finding) {
+            listLabel.setText("find");
+            editLink.setVisibility(View.GONE);
+            listToggle.setVisibility(View.GONE);
+            findLink.setVisibility(View.GONE);
+        } else {
+            editLink.setVisibility(View.VISIBLE);
+            findLink.setVisibility(View.VISIBLE);
+        }
+
+        List<Apps.App> shown = finding ? (query.isEmpty() ? apps : matches(apps, query))
+                : favoritesOnly ? pinned : apps;
         boolean appIcons = prefs.appIcons();
         appGrid.removeAllViews();
-        for (final Apps.App app : favoritesOnly ? pinned : apps) {
+        boolean first = true;
+        for (final Apps.App app : shown) {
             final boolean isPinned = pins.contains(app.key());
             // in the full list, pinned apps stand out in bold
-            Tile tile = new Tile(this, app, compact, appIcons, isPinned && !favoritesOnly);
+            Tile tile = new Tile(this, app, compact, appIcons, isPinned && !favoritesOnly && !finding);
+            // while finding, the top match is framed: Enter opens it
+            if (finding && first && !query.isEmpty()) tile.setPicked(true);
+            first = false;
             tile.setOnClickListener(v -> open(new Intent(Intent.ACTION_MAIN)
                     .addCategory(Intent.CATEGORY_LAUNCHER)
                     .setComponent(app.component)
@@ -667,24 +781,6 @@ public class HomeActivity extends Activity {
         if (level < 0 || scale <= 0) return;
         batteryGlyph.setLevel(level / (float) scale);
         batteryText.setText(Math.round(100f * level / scale) + "%");
-    }
-
-    private void showWifi() {
-        boolean on = false;
-        try {
-            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
-            NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
-            on = caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
-        } catch (Exception ignored) {
-            // can't tell, so don't claim a connection
-        }
-        wifiIcon.setVisibility(on ? View.VISIBLE : View.GONE);
-    }
-
-    private void showClockBits() {
-        long minutes = SystemClock.elapsedRealtime() / 60000;
-        long d = minutes / 1440, h = minutes / 60 % 24, m = minutes % 60;
-        uptimeText.setText(d > 0 ? "up " + d + "d " + h + "h" : h > 0 ? "up " + h + "h " + m + "m" : "up " + m + "m");
     }
 
     // ---- opening things

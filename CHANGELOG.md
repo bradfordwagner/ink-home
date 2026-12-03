@@ -34,6 +34,11 @@
   follow it.
 - Reorder the reading row: "reorder" above the books, tap one, tap another,
   they swap; "done" to finish. Saved as you go.
+- The black status line at the bottom is gone, with the name, Wi-Fi mark and
+  uptime. Battery sits under the time. Hold the date and time to personalize.
+- Personalize is down to how things look: app icons or letters, and size.
+- "find" above the apps: type to filter every app. Names starting with what
+  you typed come first; the top match is framed, and Enter opens it.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
