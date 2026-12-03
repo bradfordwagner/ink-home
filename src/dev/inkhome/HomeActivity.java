@@ -279,7 +279,7 @@ public class HomeActivity extends Activity {
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
         right.setGravity(Gravity.END);
-        right.addView(clock("h:mm a", "HH:mm", sp(34, 22), fonts.serif, INK));
+        right.addView(clock("h:mm a", "h:mm a", sp(34, 22), fonts.serif, INK));
         LinearLayout batt = new LinearLayout(this);
         batt.setOrientation(LinearLayout.HORIZONTAL);
         batt.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
