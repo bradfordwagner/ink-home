@@ -28,11 +28,16 @@ jobs:
           path: build/ink-home-*.apk
           retention-days: 1
       # Branch builds stop at the artifact above (kept one day). A pushed v* tag
-      # (e.g. v1.3.0-rc1) also gets a release with the APK attached.
+      # gets a release, which GitHub keeps indefinitely: v1.3.0-rc1 and other
+      # suffixed tags as pre-releases, plain v1.3.0 as a full, latest release.
       - name: publish release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          case "$GITHUB_REF_NAME" in
+            *-*) KIND="--prerelease"; NOTES="Release candidate. See CHANGELOG.md." ;;
+            *)   KIND="--latest";     NOTES="See CHANGELOG.md." ;;
+          esac
           gh release create "$GITHUB_REF_NAME" build/ink-home-*.apk --verify-tag \
-            --title "Ink Home $GITHUB_REF_NAME" --notes "Release candidate. See CHANGELOG.md." --prerelease
+            --title "Ink Home $GITHUB_REF_NAME" --notes "$NOTES" $KIND
