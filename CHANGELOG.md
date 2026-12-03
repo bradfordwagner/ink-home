@@ -10,6 +10,10 @@
 - "edit" above the grid opens a favorites editor. Tap apps to tick them; the
   number on each tick is its place on the home screen. "reorder" shows just the
   favorites: tap one, tap another, they swap. Nothing changes until Done.
+- Reading row above the apps: shortcuts straight to a book. "add" takes a
+  Kindle book (paste its Amazon link) or a file on the device (EPUB, PDF, TXT,
+  picked once; access survives reboots). Hold one to rename, remove or move it
+  to the front.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0

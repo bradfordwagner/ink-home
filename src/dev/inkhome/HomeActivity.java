@@ -72,7 +72,7 @@ public class HomeActivity extends Activity {
     /** Phone-sized panel (Palma and friends): smaller type, tighter spacing, two app columns. */
     private boolean compact;
 
-    private GridLayout appGrid;
+    private GridLayout appGrid, bookGrid;
     private ScrollView scroll;
     private TextView listLabel, listToggle, editLink;
     /** Showing every app rather than just the pinned ones. */
@@ -111,6 +111,7 @@ public class HomeActivity extends Activity {
     protected void onResume() {
         super.onResume();
         loadApps();
+        loadBooks();
         showOwner();
         IntentFilter filter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         filter.addAction(Intent.ACTION_TIME_TICK);
@@ -169,14 +170,23 @@ public class HomeActivity extends Activity {
                 widthMatch(dp(84, 52)));
         page.addView(rule(), ruleParams(dp(3, 2), 0, dp(18, 8)));
 
-        page.addView(listHeader(), widthMatch(dp(36, 30)));
+        // reading row, then the apps, scrolling together
+        LinearLayout lists = new LinearLayout(this);
+        lists.setOrientation(LinearLayout.VERTICAL);
+        lists.addView(readingHeader(), widthMatch(dp(36, 30)));
+        bookGrid = new GridLayout(this);
+        bookGrid.setColumnCount(compact ? 2 : 4);
+        lists.addView(bookGrid, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
+        lists.addView(rule(), ruleParams(dp(1), dp(14, 10), dp(8, 4)));
+        lists.addView(listHeader(), widthMatch(dp(36, 30)));
 
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(compact ? COLUMNS_COMPACT : COLUMNS);
+        lists.addView(appGrid, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
         scroll = new ScrollView(this);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(appGrid);
+        scroll.addView(lists);
         page.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -330,6 +340,139 @@ public class HomeActivity extends Activity {
 
     private void showOwner() {
         owner.show(prefs.name(), prefs.title(), prefs.mark(), "hold here to add your name");
+    }
+
+    // ---- reading row
+
+    private View readingHeader() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(text("reading", sp(15, 12), fonts.monoBold, INK),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView add = text("add", sp(15, 12), fonts.mono, INK);
+        add.setPaintFlags(add.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        add.setGravity(Gravity.CENTER_VERTICAL);
+        add.setPadding(dp(16), 0, 0, 0);
+        add.setOnClickListener(v -> startActivity(new Intent(this, AddBookActivity.class)));
+        box.addView(add, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        return box;
+    }
+
+    private void loadBooks() {
+        final List<Books.Book> books = Books.load(this);
+        bookGrid.removeAllViews();
+        if (books.isEmpty()) {
+            TextView hint = text("A Kindle book or an EPUB, one tap from here.",
+                    sp(15, 12), fonts.mono, GRAPHITE);
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                    GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(0, bookGrid.getColumnCount()));
+            bookGrid.addView(hint, lp);
+            return;
+        }
+        int gap = dp(12, 6);
+        int columns = bookGrid.getColumnCount();
+        for (int i = 0; i < books.size(); i++) {
+            final int index = i;
+            final Books.Book book = books.get(i);
+            View tile = bookTile(book);
+            tile.setOnClickListener(v -> Books.open(this, book));
+            tile.setOnLongClickListener(v -> {
+                bookMenu(books, index);
+                return true;
+            });
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                    GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+            lp.width = 0;
+            lp.height = dp(112, 78);
+            lp.setMargins(0, 0, i % columns == columns - 1 ? 0 : gap, gap);
+            bookGrid.addView(tile, lp);
+        }
+    }
+
+    /** Outlined box: glyph, title on up to two lines, a black tag saying what it is. */
+    private View bookTile(Books.Book book) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(14, 8), dp(12, 7), dp(14, 8), dp(12, 7));
+        android.graphics.drawable.GradientDrawable frame = new android.graphics.drawable.GradientDrawable();
+        frame.setColor(Color.WHITE);
+        frame.setStroke(dp(1.5f), INK);
+        box.setBackground(frame);
+
+        box.addView(icon(new Glyph(Glyph.Kind.BOOK, 1.5f, INK)), sized(dp(26, 18), dp(26, 18), 0, 0));
+        TextView title = text(book.title, sp(16, 12), fonts.monoBold, INK);
+        title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        tp.topMargin = dp(6, 4);
+        box.addView(title, tp);
+
+        TextView tag = text(book.tag(), sp(12, 9), fonts.monoBold, Color.WHITE);
+        tag.setBackgroundColor(INK);
+        tag.setPadding(dp(6, 4), dp(2, 1), dp(6, 4), dp(2, 1));
+        box.addView(tag, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return box;
+    }
+
+    /** Hold a book: rename it, move it first, or take it off the row. */
+    private void bookMenu(final List<Books.Book> books, final int index) {
+        final Books.Book book = books.get(index);
+        String[] choices = index == 0
+                ? new String[]{"Rename", "Remove"}
+                : new String[]{"Rename", "Remove", "Move to front"};
+        new AlertDialog.Builder(this)
+                .setTitle(book.title)
+                .setItems(choices, (d, which) -> {
+                    if (which == 0) {
+                        renameBook(books, book);
+                    } else if (which == 1) {
+                        books.remove(index);
+                        if (!book.isKindle()) releaseFile(book);
+                        Books.save(this, books);
+                        loadBooks();
+                    } else {
+                        books.remove(index);
+                        books.add(0, book);
+                        Books.save(this, books);
+                        loadBooks();
+                    }
+                })
+                .show();
+    }
+
+    private void renameBook(final List<Books.Book> books, final Books.Book book) {
+        final android.widget.EditText field = new android.widget.EditText(this);
+        field.setText(book.title);
+        field.setSingleLine(true);
+        field.setSelection(book.title.length());
+        android.widget.FrameLayout pad = new android.widget.FrameLayout(this);
+        pad.setPadding(dp(24), dp(8), dp(24), 0);
+        pad.addView(field);
+        new AlertDialog.Builder(this)
+                .setTitle("Rename")
+                .setView(pad)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> {
+                    String t = field.getText().toString().trim();
+                    if (!t.isEmpty()) book.title = t;
+                    Books.save(this, books);
+                    loadBooks();
+                })
+                .show();
+    }
+
+    /** Give back the lasting read access we took when the file was added. */
+    private void releaseFile(Books.Book book) {
+        try {
+            getContentResolver().releasePersistableUriPermission(
+                    Uri.parse(book.target), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (Exception ignored) {
+            // already gone
+        }
     }
 
     // ---- apps
