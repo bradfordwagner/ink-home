@@ -4,12 +4,15 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -21,3 +24,13 @@ jobs:
         with:
           name: ink-home-apk
           path: build/ink-home-*.apk
+      # A release gives a plain APK link you can open straight from the device.
+      - name: publish release
+        if: github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)-${GITHUB_REF_NAME}"
+          gh release delete "$TAG" --cleanup-tag -y 2>/dev/null || true
+          gh release create "$TAG" build/ink-home-*.apk --target "$GITHUB_SHA" \
+            --title "Ink Home $TAG" --notes "Built from ${GITHUB_SHA::7}. See CHANGELOG.md." --prerelease
