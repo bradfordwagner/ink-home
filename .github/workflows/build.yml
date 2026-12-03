@@ -22,10 +22,12 @@ jobs:
       # pieces build.sh needs are there.
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35" >/dev/null
       - run: BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" PLATFORM="$ANDROID_HOME/platforms/android-35" sh ./build.sh
-      - uses: actions/upload-artifact@v4
+      # Uploaded as the bare APK, not a zip: one tap in the browser installs it.
+      # With archive: false the artifact takes the file's name.
+      - uses: actions/upload-artifact@v7
         with:
-          name: ink-home-apk
           path: build/ink-home-*.apk
+          archive: false
           retention-days: 1
       # Branch builds stop at the artifact above (kept one day). A pushed v* tag
       # gets a release, which GitHub keeps indefinitely: v1.3.0-rc1 and other
