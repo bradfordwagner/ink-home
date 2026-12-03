@@ -26,6 +26,8 @@
 - Registers as a home app, so it can be picked under Settings > Default apps >
   Desktop on firmware that allows it (Palma 3). The Home-button router stays for
   older firmware that doesn't.
+- Notes, Library, Quick note, Files, Settings and Boox home moved to the end,
+  below the apps. Reading and favorites come first; scroll down for the rest.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0

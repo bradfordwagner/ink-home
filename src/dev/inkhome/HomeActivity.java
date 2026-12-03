@@ -153,25 +153,8 @@ public class HomeActivity extends Activity {
         page.setPadding(dp(58, 20), dp(56, 18), dp(58, 20), 0);
 
         page.addView(header());
-        page.addView(rule(), ruleParams(dp(3, 2), dp(26, 14), 0));
+        page.addView(rule(), ruleParams(dp(3, 2), dp(26, 14), dp(18, 8)));
 
-        page.addView(row(
-                primary(Glyph.Kind.NOTEBOOK, "Notes", "notebooks, planner",
-                        () -> open(stockTab("OPEN_NOTE"))),
-                primary(Glyph.Kind.BOOKS, "Library", "books and PDFs",
-                        () -> open(new Intent("com.onyx.action.LIBRARY"))),
-                primary(Glyph.Kind.PEN, "Quick note", "blank page, pen ready",
-                        this::openBlankNote)),
-                widthMatch(dp(228, 120)));
-        page.addView(rule(), ruleParams(dp(1), 0, 0));
-
-        page.addView(row(
-                secondary(Glyph.Kind.FOLDER, "Files", new Intent("com.onyx.action.STORAGE")),
-                secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING")),
-                secondary(Glyph.Kind.GRID, "Boox home",
-                        new Intent(HomeRouter.ACTION_MAIN_SCREEN).setComponent(HomeRouter.STOCK_MAIN))),
-                widthMatch(dp(84, 52)));
-        page.addView(rule(), ruleParams(dp(3, 2), 0, dp(18, 8)));
 
         // reading row, then the apps, scrolling together
         LinearLayout lists = new LinearLayout(this);
@@ -186,6 +169,26 @@ public class HomeActivity extends Activity {
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(compact ? COLUMNS_COMPACT : COLUMNS);
         lists.addView(appGrid, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // Notes, Library, Files and the rest: used less often, so last.
+        // Scroll down to reach them.
+        lists.addView(rule(), ruleParams(dp(3, 2), dp(24, 14), 0));
+        lists.addView(row(
+                primary(Glyph.Kind.NOTEBOOK, "Notes", "notebooks, planner",
+                        () -> open(stockTab("OPEN_NOTE"))),
+                primary(Glyph.Kind.BOOKS, "Library", "books and PDFs",
+                        () -> open(new Intent("com.onyx.action.LIBRARY"))),
+                primary(Glyph.Kind.PEN, "Quick note", "blank page, pen ready",
+                        this::openBlankNote)),
+                widthMatch(dp(228, 120)));
+        lists.addView(rule(), ruleParams(dp(1), 0, 0));
+        lists.addView(row(
+                secondary(Glyph.Kind.FOLDER, "Files", new Intent("com.onyx.action.STORAGE")),
+                secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING")),
+                secondary(Glyph.Kind.GRID, "Boox home",
+                        new Intent(HomeRouter.ACTION_MAIN_SCREEN).setComponent(HomeRouter.STOCK_MAIN))),
+                widthMatch(dp(84, 52)));
+        lists.addView(rule(), ruleParams(dp(1), 0, dp(12, 8)));
         scroll = new ScrollView(this);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setVerticalScrollBarEnabled(false);
