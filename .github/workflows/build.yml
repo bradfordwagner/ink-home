@@ -24,6 +24,15 @@ jobs:
       # One fixed signing key, kept in repo secrets, so each build installs over
       # the last and keeps its settings. Without the secrets the build still
       # works, signed with a throwaway key (uninstall needed between builds).
+      # Branch builds get a build number in the name (1.4.0-b57) and a rising
+      # versionCode, so each one is told apart and installs over the last.
+      # Tagged releases keep the plain version from the manifest.
+      - name: build number
+        if: github.ref_type != 'tag'
+        run: |
+          sed -i -E "s/android:versionCode=\"[0-9]+\"/android:versionCode=\"$((1000 + GITHUB_RUN_NUMBER))\"/" AndroidManifest.xml
+          sed -i -E "s/android:versionName=\"([^\"]+)\"/android:versionName=\"\1-b${GITHUB_RUN_NUMBER}\"/" AndroidManifest.xml
+          grep -o 'version[A-Za-z]*="[^"]*"' AndroidManifest.xml
       - name: signing key
         env:
           KEYSTORE_B64: ${{ secrets.INKHOME_KEYSTORE_B64 }}
