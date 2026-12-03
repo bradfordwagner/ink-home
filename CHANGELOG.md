@@ -29,9 +29,12 @@
 - Files, Library and Settings are one row at the end, below the apps. Reading
   and favorites come first; scroll down for the rest. Notes, Quick note,
   Boox home and the year bar are gone.
-- Volume up and down on the home screen make everything bigger or smaller,
-  70% to 150% in steps of 10. The size sticks, and the other Ink Home screens
-  follow it.
+- Volume keys are yours to set, on the home screen: a press and a hold for
+  each key. Choose from front light on/off, Boox's brightness panel, bigger,
+  smaller, clean refresh, open the current book, open any app, find, scroll
+  down or up, plain volume, or nothing. Out of the box up and down still make
+  everything bigger and smaller (70% to 150%); the size sticks, and personalize
+  has − and + too. Inside other apps the keys stay volume.
 - Reorder the reading row: "reorder" above the books, tap one, tap another,
   they swap; "done" to finish. Saved as you go.
 - The black status line at the bottom is gone, with the name, Wi-Fi mark and

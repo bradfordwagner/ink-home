@@ -94,33 +94,109 @@ public class HomeActivity extends Activity {
         super.attachBaseContext(Zoom.apply(base));
     }
 
-    /** Volume up and down make everything bigger or smaller. */
+    // ---- volume keys: a press and a hold each, set in personalize
+
+    /** A hold already ran for the key now going up, so its press mustn't. */
+    private boolean holdRan;
+
+    private static boolean isVolume(int keyCode) {
+        return keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+                || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN;
+    }
+
+    private String slot(int keyCode, boolean hold) {
+        boolean up = keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP;
+        return hold ? (up ? KeyActions.UP_HOLD : KeyActions.DOWN_HOLD)
+                : (up ? KeyActions.UP_PRESS : KeyActions.DOWN_PRESS);
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
-        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
-                || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
-            if (event.getRepeatCount() == 0) {
-                int dir = keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1;
-                float z = Zoom.step(this, dir);
-                if (z < 0) {
-                    Toast.makeText(this, dir > 0 ? "Largest size" : "Smallest size",
-                            Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(this, "Size " + Math.round(z * 100) + "%", Toast.LENGTH_SHORT).show();
-                    recreate();
-                }
-            }
+        if (!isVolume(keyCode)) return super.onKeyDown(keyCode, event);
+        String press = prefs.keyAction(slot(keyCode, false));
+        String hold = prefs.keyAction(slot(keyCode, true));
+        if (KeyActions.VOLUME.equals(press) && KeyActions.VOLUME.equals(hold)) {
+            return super.onKeyDown(keyCode, event); // plain volume, system handles it
+        }
+        if (KeyActions.NONE.equals(hold)) {
+            // nothing on hold: act straight away, on the press
+            if (event.getRepeatCount() == 0) runKeyAction(press, keyCode);
             return true;
         }
-        return super.onKeyDown(keyCode, event);
+        // something on hold: wait to see which it is
+        if (event.getRepeatCount() == 0) {
+            holdRan = false;
+            event.startTracking();
+        }
+        return true;
+    }
+
+    @Override
+    public boolean onKeyLongPress(int keyCode, android.view.KeyEvent event) {
+        if (!isVolume(keyCode)) return super.onKeyLongPress(keyCode, event);
+        holdRan = true;
+        runKeyAction(prefs.keyAction(slot(keyCode, true)), keyCode);
+        return true;
     }
 
     @Override
     public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
-        // swallow the release too, so the system volume panel never shows
-        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
-                || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return true;
-        return super.onKeyUp(keyCode, event);
+        if (!isVolume(keyCode)) return super.onKeyUp(keyCode, event);
+        String press = prefs.keyAction(slot(keyCode, false));
+        String hold = prefs.keyAction(slot(keyCode, true));
+        if (KeyActions.VOLUME.equals(press) && KeyActions.VOLUME.equals(hold)) {
+            return super.onKeyUp(keyCode, event);
+        }
+        if (!KeyActions.NONE.equals(hold) && !holdRan && event.isTracking() && !event.isCanceled()) {
+            runKeyAction(press, keyCode); // released before it became a hold
+        }
+        holdRan = false;
+        return true; // swallowed, so the system volume panel doesn't show
+    }
+
+    private void runKeyAction(String action, int keyCode) {
+        if (action.startsWith(KeyActions.APP)) {
+            android.content.ComponentName cn = KeyActions.app(action);
+            if (cn != null) open(new Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn)
+                    .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+            return;
+        }
+        switch (action) {
+            case KeyActions.BIGGER: resize(1); break;
+            case KeyActions.SMALLER: resize(-1); break;
+            case KeyActions.LIGHT: KeyActions.toggleLight(this); break;
+            case KeyActions.BRIGHTNESS: KeyActions.brightnessPanel(this); break;
+            case KeyActions.REFRESH: CleanRefresh.run(this); break;
+            case KeyActions.FIND: openFind(); break;
+            case KeyActions.SCROLL_DOWN: scroll.scrollBy(0, Math.round(scroll.getHeight() * 0.85f)); break;
+            case KeyActions.SCROLL_UP: scroll.scrollBy(0, -Math.round(scroll.getHeight() * 0.85f)); break;
+            case KeyActions.BOOK: {
+                Books.Book b = KeyActions.currentBook(this);
+                if (b != null) Books.open(this, b);
+                else Toast.makeText(this, "No books on the reading row", Toast.LENGTH_SHORT).show();
+                break;
+            }
+            case KeyActions.VOLUME: {
+                android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+                if (am != null) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                        keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+                                ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER,
+                        android.media.AudioManager.FLAG_SHOW_UI);
+                break;
+            }
+            default: break; // nothing
+        }
+    }
+
+    private void resize(int dir) {
+        float z = Zoom.step(this, dir);
+        if (z < 0) {
+            Toast.makeText(this, dir > 0 ? "Largest size" : "Smallest size", Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "Size " + Math.round(z * 100) + "%", Toast.LENGTH_SHORT).show();
+            recreate();
+        }
     }
 
     @Override

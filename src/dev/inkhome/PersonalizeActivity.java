@@ -30,6 +30,9 @@ public class PersonalizeActivity extends Activity {
     private boolean compact;
     private boolean appIcons, cleanRefresh;
     private float zoom;
+    /** Volume key bindings being edited, saved with Save. */
+    private final java.util.Map<String, String> keys = new java.util.HashMap<>();
+    private final java.util.Map<String, TextView> keyValues = new java.util.HashMap<>();
     private TextView lettersChoice, iconsChoice, sizeText, refreshOn, refreshOff;
 
     @Override
@@ -52,6 +55,7 @@ public class PersonalizeActivity extends Activity {
         appIcons = prefs.appIcons();
         cleanRefresh = prefs.cleanRefresh();
         zoom = prefs.zoom();
+        for (String slot : KeyActions.SLOTS) keys.put(slot, prefs.keyAction(slot));
         setContentView(buildUi());
         refresh();
     }
@@ -70,10 +74,13 @@ public class PersonalizeActivity extends Activity {
         page.addView(label("app list"), below(dp(34, 18)));
         page.addView(iconChoice(), below(dp(14, 8)));
 
+        page.addView(label("volume keys"), below(dp(38, 22)));
+        for (String slot : KeyActions.SLOTS) page.addView(keyRow(slot), below(0));
+        page.addView(text("On the home screen only. In other apps they stay volume.",
+                sp(15, 11), fonts.mono, GRAPHITE), below(dp(10, 6)));
+
         page.addView(label("size"), below(dp(38, 22)));
         page.addView(sizeRow(), below(dp(14, 8)));
-        page.addView(text("Volume up and down do this on the home screen too.",
-                sp(15, 11), fonts.mono, GRAPHITE), below(dp(10, 6)));
 
         page.addView(label("clean refresh"), below(dp(38, 22)));
         page.addView(refreshChoice(), below(dp(14, 8)));
@@ -134,6 +141,67 @@ public class PersonalizeActivity extends Activity {
         return row;
     }
 
+    /** "up · press ........ bigger", tap to change. */
+    private View keyRow(final String slot) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(0, dp(16, 11), 0, dp(16, 11));
+        line.addView(text(KeyActions.slotName(slot), sp(17, 13), fonts.monoMedium, INK),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView value = text("", sp(17, 13), fonts.mono, INK);
+        value.setPaintFlags(value.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        line.addView(value);
+        keyValues.put(slot, value);
+        row.addView(line);
+        View rule = new View(this);
+        rule.setBackgroundColor(INK);
+        row.addView(rule, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
+        row.setOnClickListener(v -> pickAction(slot));
+        return row;
+    }
+
+    private void pickAction(final String slot) {
+        final String[] codes = KeyActions.CHOICES;
+        String[] names = new String[codes.length + 1];
+        int checked = -1;
+        for (int i = 0; i < codes.length; i++) {
+            names[i] = KeyActions.name(this, codes[i]);
+            if (codes[i].equals(keys.get(slot))) checked = i;
+        }
+        names[codes.length] = "open an app\u2026";
+        if (keys.get(slot).startsWith(KeyActions.APP)) checked = codes.length;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Volume " + KeyActions.slotName(slot))
+                .setSingleChoiceItems(names, checked, (d, which) -> {
+                    d.dismiss();
+                    if (which == codes.length) {
+                        pickApp(slot);
+                    } else {
+                        keys.put(slot, codes[which]);
+                        refresh();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void pickApp(final String slot) {
+        final java.util.List<Apps.App> apps = Apps.load(this);
+        String[] names = new String[apps.size()];
+        for (int i = 0; i < apps.size(); i++) names[i] = apps.get(i).label;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Open which app?")
+                .setItems(names, (d, which) -> {
+                    keys.put(slot, KeyActions.APP + apps.get(which).key());
+                    refresh();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     /** smaller  [ 100% ]  bigger */
     private View sizeRow() {
         LinearLayout row = new LinearLayout(this);
@@ -164,6 +232,9 @@ public class PersonalizeActivity extends Activity {
         lettersChoice.setBackground(outline(appIcons ? Color.WHITE : INK));
         lettersChoice.setTextColor(appIcons ? INK : Color.WHITE);
         sizeText.setText(Math.round(zoom * 100) + "%");
+        for (String slot : KeyActions.SLOTS) {
+            keyValues.get(slot).setText(KeyActions.name(this, keys.get(slot)));
+        }
         refreshOn.setBackground(outline(cleanRefresh ? INK : Color.WHITE));
         refreshOn.setTextColor(cleanRefresh ? Color.WHITE : INK);
         refreshOff.setBackground(outline(cleanRefresh ? Color.WHITE : INK));
@@ -182,6 +253,7 @@ public class PersonalizeActivity extends Activity {
         save.setOnClickListener(v -> {
             prefs.saveAppIcons(appIcons);
             prefs.saveZoom(zoom);
+            for (String slot : KeyActions.SLOTS) prefs.saveKeyAction(slot, keys.get(slot));
             prefs.saveCleanRefresh(cleanRefresh);
             finish();
         });

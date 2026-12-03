@@ -5,7 +5,7 @@ There are two levels. The first needs nothing but your finger. The second means 
 ## On the device
 
 - **Hold the date and time** for personalize: app icons (1-bit, crisp on e-ink) or the original letters, and the size of everything. **Save** applies it, **Cancel** leaves things alone.
-- **Volume up and down** on the home screen change the size too, in 10% steps from 70% to 150%.
+- **Volume keys**: in personalize, tap a slot (up or down, press or hold) and pick what it does. Out of the box they change the size in 10% steps from 70% to 150%. They only act on the home screen; other apps get normal volume.
 - **Tap "favorites"**, then **edit**, to pick apps and their order. **Tap "reading"** for add, reorder and remove.
 
 ## In the code

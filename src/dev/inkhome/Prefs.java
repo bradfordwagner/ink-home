@@ -104,4 +104,13 @@ final class Prefs {
     void saveCleanRefresh(boolean on) {
         store.edit().putBoolean("cleanRefresh", on).apply();
     }
+
+    /** What a volume key slot does; see KeyActions. */
+    String keyAction(String slot) {
+        return store.getString("key." + slot, KeyActions.defaultFor(slot));
+    }
+
+    void saveKeyAction(String slot, String action) {
+        store.edit().putString("key." + slot, action).apply();
+    }
 }
