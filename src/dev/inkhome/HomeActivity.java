@@ -199,7 +199,7 @@ public class HomeActivity extends Activity {
     private View buildUi() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(58, 20), dp(56, 18), dp(58, 20), 0);
+        page.setPadding(dp(58, 20), dp(56, 6), dp(58, 20), 0);
 
         page.addView(header());
         page.addView(rule(), ruleParams(dp(3, 2), dp(26, 14), dp(18, 8)));
@@ -251,7 +251,7 @@ public class HomeActivity extends Activity {
 
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
-        left.addView(clock("EEEE", "EEEE", sp(62, 34), fonts.display, INK));
+        left.addView(clock("EEEE", "EEEE", sp(62, 30), fonts.display, INK));
         left.addView(clock("d MMMM yyyy", "d MMMM yyyy", sp(25, 15), fonts.serif, GRAPHITE));
         box.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
