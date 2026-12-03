@@ -26,19 +26,21 @@ jobs:
         with:
           name: ink-home-apk
           path: build/ink-home-*.apk
-      # Releases only for a pushed v* tag (e.g. v1.3.0-rc1), or when run by hand.
+      # Every branch build becomes a rolling pre-release, latest-<branch>, with a
+      # fixed file name so one link always gets the newest APK. A pushed v* tag
+      # (e.g. v1.3.0-rc1) gets a release of its own.
       - name: publish release
-        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then
-            TAG="$GITHUB_REF_NAME"
-            gh release create "$TAG" build/ink-home-*.apk --verify-tag \
-              --title "Ink Home $TAG" --notes "Release candidate. See CHANGELOG.md." --prerelease
+            gh release create "$GITHUB_REF_NAME" build/ink-home-*.apk --verify-tag \
+              --title "Ink Home $GITHUB_REF_NAME" --notes "Release candidate. See CHANGELOG.md." --prerelease
           else
-            TAG="v$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)-${GITHUB_REF_NAME}"
+            TAG="latest-${GITHUB_REF_NAME//\//-}"
+            cp build/ink-home-*.apk build/ink-home.apk
             gh release delete "$TAG" --cleanup-tag -y 2>/dev/null || true
-            gh release create "$TAG" build/ink-home-*.apk --target "$GITHUB_SHA" \
-              --title "Ink Home $TAG" --notes "Built from ${GITHUB_SHA::7}. See CHANGELOG.md." --prerelease
+            gh release create "$TAG" build/ink-home.apk build/ink-home-*.apk --target "$GITHUB_SHA" \
+              --title "Ink Home, latest $GITHUB_REF_NAME build" \
+              --notes "Built from ${GITHUB_SHA::7} on $GITHUB_REF_NAME. See CHANGELOG.md." --prerelease
           fi
