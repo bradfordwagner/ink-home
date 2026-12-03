@@ -3,7 +3,6 @@ package dev.inkhome;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -22,7 +21,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -34,17 +32,12 @@ import android.widget.TextClock;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import org.json.JSONObject;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * The home screen. Top to bottom: the date, three big tiles, three small ones,
@@ -63,7 +56,6 @@ public class HomeActivity extends Activity {
     private static final int COLUMNS_COMPACT = 3;
     static final int TILE_HEIGHT = 128;
     static final int TILE_HEIGHT_COMPACT = 86;
-    private static final long TAB_REPEAT_MS = 1400;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -78,9 +70,8 @@ public class HomeActivity extends Activity {
     /** Showing every app rather than just the pinned ones. */
     private boolean showAll;
     private OwnerLine owner;
-    private TextView batteryText, uptimeText, yearText, dayText;
+    private TextView batteryText, uptimeText;
     private ImageView wifiIcon;
-    private View yearBar;
     private Glyph batteryGlyph;
 
     private final BroadcastReceiver ticker = new BroadcastReceiver() {
@@ -170,23 +161,12 @@ public class HomeActivity extends Activity {
         appGrid.setColumnCount(compact ? COLUMNS_COMPACT : COLUMNS);
         lists.addView(appGrid, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        // Notes, Library, Files and the rest: used less often, so last.
-        // Scroll down to reach them.
+        // Files, Library and Settings: used less often, so last. Scroll down.
         lists.addView(rule(), ruleParams(dp(3, 2), dp(24, 14), 0));
         lists.addView(row(
-                primary(Glyph.Kind.NOTEBOOK, "Notes", "notebooks, planner",
-                        () -> open(stockTab("OPEN_NOTE"))),
-                primary(Glyph.Kind.BOOKS, "Library", "books and PDFs",
-                        () -> open(new Intent("com.onyx.action.LIBRARY"))),
-                primary(Glyph.Kind.PEN, "Quick note", "blank page, pen ready",
-                        this::openBlankNote)),
-                widthMatch(dp(228, 120)));
-        lists.addView(rule(), ruleParams(dp(1), 0, 0));
-        lists.addView(row(
                 secondary(Glyph.Kind.FOLDER, "Files", new Intent("com.onyx.action.STORAGE")),
-                secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING")),
-                secondary(Glyph.Kind.GRID, "Boox home",
-                        new Intent(HomeRouter.ACTION_MAIN_SCREEN).setComponent(HomeRouter.STOCK_MAIN))),
+                secondary(Glyph.Kind.BOOKS, "Library", new Intent("com.onyx.action.LIBRARY")),
+                secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING"))),
                 widthMatch(dp(84, 52)));
         lists.addView(rule(), ruleParams(dp(1), 0, dp(12, 8)));
         scroll = new ScrollView(this);
@@ -196,7 +176,6 @@ public class HomeActivity extends Activity {
         page.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        page.addView(yearRow(), widthMatch(dp(64, 40)));
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -220,29 +199,6 @@ public class HomeActivity extends Activity {
 
         box.addView(clock("h:mm a", "HH:mm", sp(34, 22), fonts.serif, INK));
         return box;
-    }
-
-    private View primary(Glyph.Kind kind, String title, String sub, final Runnable action) {
-        LinearLayout cell = new LinearLayout(this);
-        cell.setOrientation(LinearLayout.VERTICAL);
-        cell.setGravity(Gravity.CENTER_VERTICAL);
-        cell.addView(icon(new Glyph(kind, 1.35f, INK)), sized(dp(58, 30), dp(58, 30), 0, 0));
-
-        TextView t = text(title, sp(29, 17), fonts.display, INK);
-        t.setSingleLine(true);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tp.topMargin = dp(18, 10);
-        tp.bottomMargin = dp(5, 3);
-        cell.addView(t, tp);
-        TextView s = text(sub, sp(15, 11), fonts.mono, GRAPHITE);
-        s.setMaxLines(2);
-        s.setEllipsize(TextUtils.TruncateAt.END);
-        if (compact) s.setPadding(0, 0, dp(6), 0);
-        cell.addView(s);
-
-        cell.setOnClickListener(v -> action.run());
-        return cell;
     }
 
     private View secondary(Glyph.Kind kind, String title, final Intent intent) {
@@ -294,26 +250,6 @@ public class HomeActivity extends Activity {
         });
         box.addView(listToggle, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
-        return box;
-    }
-
-    private View yearRow() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-
-        yearText = text("", sp(16, 12), fonts.monoBold, INK);
-        box.addView(yearText);
-
-        yearBar = new View(this);
-        yearBar.setBackground(new YearBar(INK, GRAPHITE, dp(9, 6), dp(1.25f, 1f), dp(3, 2)));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(20, 14), 1f);
-        bp.leftMargin = dp(20, 10);
-        bp.rightMargin = dp(20, 10);
-        box.addView(yearBar, bp);
-
-        dayText = text("", sp(16, 12), fonts.mono, GRAPHITE);
-        box.addView(dayText);
         return box;
     }
 
@@ -656,62 +592,9 @@ public class HomeActivity extends Activity {
         long minutes = SystemClock.elapsedRealtime() / 60000;
         long d = minutes / 1440, h = minutes / 60 % 24, m = minutes % 60;
         uptimeText.setText(d > 0 ? "up " + d + "d " + h + "h" : h > 0 ? "up " + h + "h " + m + "m" : "up " + m + "m");
-
-        Calendar now = Calendar.getInstance();
-        yearText.setText(String.valueOf(now.get(Calendar.YEAR)));
-        dayText.setText("day " + now.get(Calendar.DAY_OF_YEAR) + " of "
-                + now.getActualMaximum(Calendar.DAY_OF_YEAR));
-        yearBar.invalidate();
     }
 
     // ---- opening things
-
-    /**
-     * Boox's own quick-note action reuses whatever template you picked last.
-     * To get a blank page we start the note editor ourselves, with the same
-     * extras the stock quick-note screen sends but an empty background
-     * (type 0, or 100 for the landscape one).
-     */
-    private void openBlankNote() {
-        try {
-            DisplayMetrics screen = new DisplayMetrics();
-            getWindowManager().getDefaultDisplay().getRealMetrics(screen);
-            int blank = screen.widthPixels > screen.heightPixels ? 100 : 0;
-            String title = "Quick note "
-                    + new SimpleDateFormat("d MMM HH.mm", Locale.getDefault()).format(new Date());
-            JSONObject note = new JSONObject()
-                    .put("title", title)
-                    .put("activeScene", 0)
-                    .put("pageRect", new JSONObject().put("left", 0).put("top", 0)
-                            .put("right", screen.widthPixels).put("bottom", screen.heightPixels))
-                    .put("bkGroundRes", new JSONObject().put("type", blank)
-                            .put("resId", String.valueOf(blank)).put("value", String.valueOf(blank))
-                            .put("visible", true));
-            startActivity(new Intent()
-                    .setComponent(new ComponentName("com.onyx.android.note",
-                            "com.onyx.android.note.note.ui.ScribbleActivity"))
-                    .putExtra("OPEN_NOTE_BEAN", note.toString())
-                    .putExtra("CREATE_NOTE_INTENT_ID", UUID.randomUUID().toString().replace("-", ""))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (Exception e) {
-            // editor changed under us; the stock action still works
-            open(new Intent("com.onyx.intent.action.QUICK_NOTE"));
-        }
-    }
-
-    /**
-     * Opens the stock screen on one of its tabs. Only Notes needs this; the
-     * other tiles have screens of their own.
-     *
-     * The JSON has to carry every field the stock launcher sends itself. A
-     * shorter one crashed it (NPE in onNewIntent) when I tried OPEN_STORAGE.
-     */
-    private static Intent stockTab(String action) {
-        return new Intent(HomeRouter.ACTION_MAIN_SCREEN)
-                .setComponent(HomeRouter.STOCK_MAIN)
-                .putExtra("json", "{\"action\":\"" + action + "\",\"extras\":{},"
-                        + "\"intentFlag\":-1,\"returnAction\":\"NOTHING\",\"tabType\":-1}");
-    }
 
     private void open(final Intent intent) {
         try {
@@ -719,18 +602,6 @@ public class HomeActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Can't open that here", Toast.LENGTH_SHORT).show();
             return;
-        }
-        if (intent.hasExtra("json")) {
-            // A tab request that arrives while the stock screen is still coming
-            // to the front often gets ignored. Asking again once it has settled
-            // helps, though it still misses now and then.
-            handler.postDelayed(() -> {
-                try {
-                    startActivity(intent);
-                } catch (Exception ignored) {
-                    // first start went through, that's enough
-                }
-            }, TAB_REPEAT_MS);
         }
     }
 
