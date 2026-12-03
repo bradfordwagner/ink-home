@@ -2,6 +2,8 @@ name: build-apk
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -24,13 +26,19 @@ jobs:
         with:
           name: ink-home-apk
           path: build/ink-home-*.apk
-      # Releases only when run by hand (Actions → build-apk → Run workflow), after review.
+      # Releases only for a pushed v* tag (e.g. v1.3.0-rc1), or when run by hand.
       - name: publish release
-        if: github.event_name == 'workflow_dispatch'
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)-${GITHUB_REF_NAME}"
-          gh release delete "$TAG" --cleanup-tag -y 2>/dev/null || true
-          gh release create "$TAG" build/ink-home-*.apk --target "$GITHUB_SHA" \
-            --title "Ink Home $TAG" --notes "Built from ${GITHUB_SHA::7}. See CHANGELOG.md." --prerelease
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            TAG="$GITHUB_REF_NAME"
+            gh release create "$TAG" build/ink-home-*.apk --verify-tag \
+              --title "Ink Home $TAG" --notes "Release candidate. See CHANGELOG.md." --prerelease
+          else
+            TAG="v$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)-${GITHUB_REF_NAME}"
+            gh release delete "$TAG" --cleanup-tag -y 2>/dev/null || true
+            gh release create "$TAG" build/ink-home-*.apk --target "$GITHUB_SHA" \
+              --title "Ink Home $TAG" --notes "Built from ${GITHUB_SHA::7}. See CHANGELOG.md." --prerelease
+          fi
