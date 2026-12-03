@@ -39,7 +39,7 @@
 - Personalize is down to how things look: app icons or letters, and size.
 - "find" above the apps: type to filter every app. Names starting with what
   you typed come first; the top match is framed, and Enter opens it.
-- Section options are tucked away: tap "reading" for add and reorder, tap
+- Section options are tucked away: tap "reading" for add, reorder and remove, tap
   "favorites" for find, edit and all apps. Tap the title again, or press
   Home, to tuck them away.
 - Builds no longer publish a release on every push; run the workflow by hand.

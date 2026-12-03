@@ -63,9 +63,9 @@ public class HomeActivity extends Activity {
     private boolean compact;
 
     private GridLayout appGrid, bookGrid;
-    private TextView readingLabel, reorderLink, addLink;
+    private TextView readingLabel, reorderLink, removeLink, addLink;
     /** Reading row in tap-to-swap mode, and the book picked for the swap. */
-    private boolean reorderingBooks;
+    private boolean reorderingBooks, removingBooks;
     /** Section options (add, reorder / find, edit, all apps) shown; title tap toggles. */
     private boolean readingOpen, appsOpen;
     private int pickedBook = -1;
@@ -180,7 +180,8 @@ public class HomeActivity extends Activity {
             loadBooks();
             loadApps();
         }
-                if (reorderingBooks) {
+                if (reorderingBooks || removingBooks) {
+            removingBooks = false;
             reorderingBooks = false;
             pickedBook = -1;
             loadBooks();
@@ -465,6 +466,17 @@ public class HomeActivity extends Activity {
         box.addView(reorderLink, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
+        removeLink = text("remove", sp(15, 12), fonts.mono, INK);
+        removeLink.setPaintFlags(removeLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        removeLink.setGravity(Gravity.CENTER_VERTICAL);
+        removeLink.setPadding(dp(16), 0, dp(8), 0);
+        removeLink.setOnClickListener(v -> {
+            removingBooks = !removingBooks;
+            loadBooks();
+        });
+        box.addView(removeLink, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
+
         TextView add = text("add", sp(15, 12), fonts.mono, INK);
         addLink = add;
         add.setPaintFlags(add.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
@@ -480,14 +492,20 @@ public class HomeActivity extends Activity {
         final List<Books.Book> books = Books.load(this);
         bookGrid.removeAllViews();
 
-        // reorder only makes sense with two or more; leave the mode if a removal drops below
+        // reorder needs two or more, remove needs one; leave a mode that no longer fits
         if (books.size() < 2) reorderingBooks = false;
-        // options stay hidden until the title is tapped (reorder's "done" always shows)
-        reorderLink.setVisibility(books.size() > 1 && (readingOpen || reorderingBooks)
+        if (books.isEmpty()) removingBooks = false;
+        boolean busy = reorderingBooks || removingBooks;
+        // options stay hidden until the title is tapped; a mode's "done" always shows
+        reorderLink.setVisibility(books.size() > 1 && (reorderingBooks || readingOpen && !busy)
                 ? View.VISIBLE : View.GONE);
         reorderLink.setText(reorderingBooks ? "done" : "reorder");
-        addLink.setVisibility(readingOpen && !reorderingBooks ? View.VISIBLE : View.GONE);
-        readingLabel.setText(!reorderingBooks ? "reading"
+        removeLink.setVisibility(!books.isEmpty() && (removingBooks || readingOpen && !busy)
+                ? View.VISIBLE : View.GONE);
+        removeLink.setText(removingBooks ? "done" : "remove");
+        addLink.setVisibility(readingOpen && !busy ? View.VISIBLE : View.GONE);
+        readingLabel.setText(removingBooks ? "tap a book to remove"
+                : !reorderingBooks ? "reading"
                 : pickedBook < 0 ? "tap a book to move" : "tap where it goes");
         if (books.isEmpty()) {
             TextView hint = text(readingOpen ? "A Kindle book or an EPUB, one tap from here."
@@ -504,6 +522,19 @@ public class HomeActivity extends Activity {
             final int index = i;
             final Books.Book book = books.get(i);
             View tile = bookTile(book);
+            if (removingBooks) {
+                // heavier frame: in this mode a tap removes instead of opening
+                tile.setBackground(outlined(Color.WHITE, dp(3, 2)));
+                tile.setOnClickListener(v -> confirmRemove(books, index));
+                tile.setOnLongClickListener(null);
+                GridLayout.LayoutParams rlp = new GridLayout.LayoutParams(
+                        GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+                rlp.width = 0;
+                rlp.height = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT);
+                rlp.setMargins(0, 0, i % columns == columns - 1 ? 0 : gap, gap);
+                bookGrid.addView(tile, rlp);
+                continue;
+            }
             if (reorderingBooks) {
                 // the picked book gets a heavy frame until it's swapped or let go
                 if (i == pickedBook) tile.setBackground(outlined(Color.WHITE, dp(4, 3)));
@@ -637,6 +668,26 @@ public class HomeActivity extends Activity {
         return g;
     }
 
+    /** Remove mode: tap a book, confirm, it's gone. */
+    private void confirmRemove(final List<Books.Book> books, final int index) {
+        final Books.Book book = books.get(index);
+        new AlertDialog.Builder(this)
+                .setTitle("Remove from reading?")
+                .setMessage(book.title)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Remove", (d, w) -> removeBook(books, index))
+                .show();
+    }
+
+    private void removeBook(List<Books.Book> books, int index) {
+        Books.Book book = books.remove(index);
+        if (!book.isKindle()) releaseFile(book);
+        //noinspection ResultOfMethodCallIgnored
+        Covers.file(this, book).delete();
+        Books.save(this, books);
+        loadBooks();
+    }
+
     /** Reorder mode: first tap picks a book, second tap swaps it there. */
     private void swapBook(List<Books.Book> books, int index) {
         if (pickedBook < 0) {
@@ -663,10 +714,7 @@ public class HomeActivity extends Activity {
                     if (which == 0) {
                         renameBook(books, book);
                     } else if (which == 1) {
-                        books.remove(index);
-                        if (!book.isKindle()) releaseFile(book);
-                        Books.save(this, books);
-                        loadBooks();
+                        removeBook(books, index);
                     } else {
                         books.remove(index);
                         books.add(0, book);
