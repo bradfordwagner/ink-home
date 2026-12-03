@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0
+## 1.4.0
 
 - Apps are a grid of tiles: icon on top, name underneath. Three across on the
   Palma, five on the 10" tablets.
@@ -32,6 +32,8 @@
 - Volume up and down on the home screen make everything bigger or smaller,
   70% to 150% in steps of 10. The size sticks, and the other Ink Home screens
   follow it.
+- Reorder the reading row: "reorder" above the books, tap one, tap another,
+  they swap; "done" to finish. Saved as you go.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0

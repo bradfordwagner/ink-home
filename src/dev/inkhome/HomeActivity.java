@@ -65,6 +65,10 @@ public class HomeActivity extends Activity {
     private boolean compact;
 
     private GridLayout appGrid, bookGrid;
+    private TextView readingLabel, reorderLink, addLink;
+    /** Reading row in tap-to-swap mode, and the book picked for the swap. */
+    private boolean reorderingBooks;
+    private int pickedBook = -1;
     private ScrollView scroll;
     private TextView listLabel, listToggle, editLink;
     /** Showing every app rather than just the pinned ones. */
@@ -161,6 +165,11 @@ public class HomeActivity extends Activity {
         if (showAll) {
             showAll = false;
             loadApps();
+        }
+        if (reorderingBooks) {
+            reorderingBooks = false;
+            pickedBook = -1;
+            loadBooks();
         }
         if (scroll != null) scroll.scrollTo(0, 0);
     }
@@ -324,9 +333,24 @@ public class HomeActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
-        box.addView(text("reading", sp(15, 12), fonts.monoBold, INK),
+        readingLabel = text("reading", sp(15, 12), fonts.monoBold, INK);
+        box.addView(readingLabel,
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        reorderLink = text("reorder", sp(15, 12), fonts.mono, INK);
+        reorderLink.setPaintFlags(reorderLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        reorderLink.setGravity(Gravity.CENTER_VERTICAL);
+        reorderLink.setPadding(dp(16), 0, dp(8), 0);
+        reorderLink.setOnClickListener(v -> {
+            reorderingBooks = !reorderingBooks;
+            pickedBook = -1;
+            loadBooks();
+        });
+        box.addView(reorderLink, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
+
         TextView add = text("add", sp(15, 12), fonts.mono, INK);
+        addLink = add;
         add.setPaintFlags(add.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         add.setGravity(Gravity.CENTER_VERTICAL);
         add.setPadding(dp(16), 0, 0, 0);
@@ -339,6 +363,14 @@ public class HomeActivity extends Activity {
     private void loadBooks() {
         final List<Books.Book> books = Books.load(this);
         bookGrid.removeAllViews();
+
+        // reorder only makes sense with two or more; leave the mode if a removal drops below
+        if (books.size() < 2) reorderingBooks = false;
+        reorderLink.setVisibility(books.size() > 1 ? View.VISIBLE : View.GONE);
+        reorderLink.setText(reorderingBooks ? "done" : "reorder");
+        addLink.setVisibility(reorderingBooks ? View.GONE : View.VISIBLE);
+        readingLabel.setText(!reorderingBooks ? "reading"
+                : pickedBook < 0 ? "tap a book to move" : "tap where it goes");
         if (books.isEmpty()) {
             TextView hint = text("A Kindle book or an EPUB, one tap from here.",
                     sp(15, 12), fonts.mono, GRAPHITE);
@@ -353,6 +385,19 @@ public class HomeActivity extends Activity {
             final int index = i;
             final Books.Book book = books.get(i);
             View tile = bookTile(book);
+            if (reorderingBooks) {
+                // the picked book gets a heavy frame until it's swapped or let go
+                if (i == pickedBook) tile.setBackground(outlined(Color.WHITE, dp(4, 3)));
+                tile.setOnClickListener(v -> swapBook(books, index));
+                tile.setOnLongClickListener(null);
+                GridLayout.LayoutParams rlp = new GridLayout.LayoutParams(
+                        GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+                rlp.width = 0;
+                rlp.height = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT);
+                rlp.setMargins(0, 0, i % columns == columns - 1 ? 0 : gap, gap);
+                bookGrid.addView(tile, rlp);
+                continue;
+            }
             tile.setOnClickListener(v -> Books.open(this, book));
             tile.setOnLongClickListener(v -> {
                 bookMenu(books, index);
@@ -471,6 +516,20 @@ public class HomeActivity extends Activity {
         g.setColor(fill);
         g.setStroke(stroke, INK);
         return g;
+    }
+
+    /** Reorder mode: first tap picks a book, second tap swaps it there. */
+    private void swapBook(List<Books.Book> books, int index) {
+        if (pickedBook < 0) {
+            pickedBook = index;
+        } else if (pickedBook == index) {
+            pickedBook = -1;
+        } else {
+            java.util.Collections.swap(books, pickedBook, index);
+            Books.save(this, books);
+            pickedBook = -1;
+        }
+        loadBooks();
     }
 
     /** Hold a book: rename it, move it first, or take it off the row. */
