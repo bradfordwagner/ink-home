@@ -2,20 +2,11 @@
 
 There are two levels. The first needs nothing but your finger. The second means changing a line of code and running the build script, which is less scary than it sounds.
 
-## On the tablet
+## On the device
 
-Hold the black status line at the bottom of the home screen.
-
-- **Name** and **title** are free text. Type whatever you like, in whatever case you like. Leave one empty and it disappears, along with the little arrow between them. Leave both empty and the line goes back to the hint.
-- Under the title there's a row of **presets** (software engineer, designer, writer, student, researcher, reader). Tapping one fills the field in. You can still edit it afterwards.
-- **Mark** is the icon in front of your name. There are twelve:
-
-  | | | | | | |
-  | --- | --- | --- | --- | --- | --- |
-  | prompt `>_` | braces `{}` | code `</>` | hash `#` | lambda `λ` | bolt |
-  | pen | book | coffee | leaf | moon | star |
-
-The preview at the bottom shows the line exactly as it will look. **Save** applies it, **Cancel** leaves things alone.
+- **Hold the date and time** for personalize: app icons (1-bit, crisp on e-ink) or the original letters, and the size of everything. **Save** applies it, **Cancel** leaves things alone.
+- **Volume up and down** on the home screen change the size too, in 10% steps from 70% to 150%.
+- **Tap "favorites"**, then **edit**, to pick apps and their order. **Tap "reading"** for add, reorder and remove.
 
 ## In the code
 

@@ -4,22 +4,23 @@
 
 # Ink Home
 
-A quiet home screen for Boox e-ink tablets. Black on white, two typefaces, nothing that moves.
+A quiet home screen for Boox e-ink devices. Black on white, two typefaces, nothing that moves.
 
 <p align="center">
-  <img src="docs/home.png" width="520" alt="Ink Home on a Boox Go 10.3">
+  <img src="docs/screenshots/home.png" width="300" alt="Ink Home on a Boox Palma 3: date and battery, the reading row with two book covers, and a grid of favorite apps">
 </p>
+
+<p align="center"><sub>On a Palma 3 sized screen. The original layout for the 10" tablets is <a href="docs/home.png">here</a>.</sub></p>
 
 I bought a Go 10.3 for reading and for planning my work. The stock home screen always felt like a phone launcher stretched over paper, and since firmware 4 Boox no longer lets you pick a different one. So I wrote my own, and found a way to put it behind the Home button without root.
 
 ## What's on the page
 
-- **The date**, big, with the time next to it.
-- **Notes, Library, Quick note.** Quick note opens a blank page. The stock one reopens whatever template you used last, which is not what I want from a quick note.
-- **Files, Settings, Boox home.** The stock screen is always one tap away.
-- **Every installed app**, in alphabetical order. Tap to open, hold for its app info.
-- **The year so far**, one block per month.
-- **A status line** with your name, your title and a small icon, plus uptime, Wi-Fi and battery. Hold it to change what it says.
+- **The date**, with the time and battery beside it.
+- **Reading**: shortcuts straight into a book. A Kindle book by its Amazon link, or an EPUB, PDF or TXT on the device. Covers are prepared for e-ink (greyscale, dithered to the panel's 16 levels), and file shortcuts show how far you've read when Boox shares it. Tap "reading" for add, reorder and remove.
+- **Favorites**: the apps you pick, in the order you choose, as crisp 1-bit icons. Tap "favorites" for find, edit and the full list.
+- **Files, Library, Settings**, at the bottom. Scroll down for them.
+- **Volume up and down** make everything bigger or smaller.
 
 No account, no background service. The only network use is fetching a Kindle book's cover and title once, when you add it to the reading row; everything else works offline. The APK is about 700 KB, most of it fonts.
 
@@ -33,20 +34,23 @@ That's the only one I own. It should behave the same on other models running fir
 
 ## Install
 
-1. Download the APK from the [latest release](https://github.com/YadaCoder/ink-home/releases/latest) and install it.
-2. Unfreeze it: **Apps → ≡ → App Management → App Freeze**, switch Ink Home to **OFF**. Boox freezes every newly installed app, and a frozen app can't open.
-3. Go home the way you normally do. A box asks which app to use. Pick **Ink Home**, then **Always**.
-4. Hold the black line at the bottom to add your name.
+1. Download the APK from the [latest release](https://github.com/bradfordwagner/ink-home/releases/latest) and install it.
+2. If it won't open, unfreeze it. On the Palma: **Settings → Apps & Notifications → Freeze Settings**. On the 10" tablets: **Apps → ≡ → App Management → App Freeze**. Boox freezes newly installed apps.
+3. Make it your home screen. On the Palma 3: **Settings → Default apps → Desktop → Ink Home**. On firmware that doesn't list it there, press Home; a box asks which app to use. Pick **Ink Home**, then **Always**.
 
 The [install guide](docs/install.md) has the long version, with a screenshot and what to do when a step doesn't go as described.
 
-## Make it yours
-
-Hold the black status line. You get a screen for your name, your title and one of twelve icons.
+## More screens
 
 <p align="center">
-  <img src="docs/personalize.png" width="420" alt="The personalize screen">
+  <img src="docs/screenshots/favorites.png" width="220" alt="Choosing favorites: tap apps to tick them, the number is their place">
+  <img src="docs/screenshots/add-book.png" width="220" alt="Adding a reading shortcut: a Kindle book or a file on the device">
+  <img src="docs/screenshots/personalize.png" width="220" alt="Personalize: app icons or letters, and size">
 </p>
+
+**Favorites** (tap "favorites", then edit): tick apps; the number is their place. "reorder" shows just your favorites; tap one, tap another, they swap.
+**Add shortcut** (tap "reading", then add): paste a Kindle book's Amazon link, or pick a file.
+**Personalize** (hold the date): app icons or letters, and size.
 
 Want different tiles, another font, your own icon in the list, or a different app name? That takes a rebuild, which is one script and about ten seconds. See [customizing](docs/customize.md).
 
@@ -54,14 +58,13 @@ Want different tiles, another font, your own icon in the list, or a different ap
 
 Nothing here is permanent.
 
-- Tap **Boox home** whenever you want the stock screen.
-- To give the Home button back to Boox: **Apps → ≡ → App Management → App Info → Ink Home → Open by default → Clear default preferences**.
+- To give the Home button back to Boox, pick the Boox launcher under **Settings → Default apps → Desktop**, or clear Ink Home's defaults under **App Info → Ink Home → Open by default**.
 - Or just uninstall it. Home goes straight back to the stock screen.
 
 ## Rough edges
 
-- The **Notes** tile sometimes opens the stock screen on whichever tab it was last showing instead of Notes. Roughly one time in four for me. Tap Notes in the sidebar when it happens.
-- Quick notes are saved in the top level of Notes with names like `Quick note 28 Nov 13.44`.
+- Kindle reading progress isn't shown: Kindle keeps your position to itself.
+- A Kindle title comes from the book's Amazon page, which sometimes answers with a captcha instead. Hold the book and rename it if the title doesn't fill in.
 - It's laid out for portrait. Landscape works but nobody has made it pretty.
 - All of this leans on how firmware 4.2 behaves. A Boox update could break it, and if one does I'll say so here.
 

@@ -46,13 +46,13 @@ Tap **Ink Home**, then **Always**.
 
 From now on Home lands on Ink Home, and it stays that way after a restart.
 
-## 4. Add your name
+## 4. Make it yours
 
-Hold the black line at the bottom of the screen. See [customizing](customize.md).
+Tap "favorites", then edit, to pick your apps. Tap "reading", then add, for book shortcuts. Hold the date to personalize. See [customizing](customize.md).
 
 ## Updating
 
-Install the new APK over the old one. Your name, title and icon are kept, and so is the Home button choice. You don't have to unfreeze it again.
+Install the new APK over the old one. Your favorites, books and settings are kept, as long as the new APK is signed with the same key, and so is the Home button choice. You don't have to unfreeze it again.
 
 ## If something's off
 
