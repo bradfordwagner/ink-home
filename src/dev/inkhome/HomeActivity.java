@@ -307,6 +307,11 @@ public class HomeActivity extends Activity {
         right.addView(batt, bp);
         box.addView(right);
 
+        // tap the date or time: front light on/off. Pref picks toggle or Boox's panel.
+        box.setOnClickListener(v -> {
+            if (prefs.lightPanel()) FrontLight.showControls(this);
+            else FrontLight.toggle(this);
+        });
         // hold the date and time to personalize
         box.setOnLongClickListener(v -> {
             startActivity(new Intent(this, PersonalizeActivity.class));

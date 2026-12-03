@@ -28,9 +28,9 @@ public class PersonalizeActivity extends Activity {
     private Fonts fonts;
     private Prefs prefs;
     private boolean compact;
-    private boolean appIcons, cleanRefresh;
+    private boolean appIcons, cleanRefresh, lightPanel;
     private float zoom;
-    private TextView lettersChoice, iconsChoice, sizeText, refreshOn, refreshOff;
+    private TextView lettersChoice, iconsChoice, sizeText, refreshOn, refreshOff, lightToggle, lightPanelChoice;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -51,6 +51,7 @@ public class PersonalizeActivity extends Activity {
         compact = Screen.isCompact(this);
         appIcons = prefs.appIcons();
         cleanRefresh = prefs.cleanRefresh();
+        lightPanel = prefs.lightPanel();
         zoom = prefs.zoom();
         setContentView(buildUi());
         refresh();
@@ -78,6 +79,12 @@ public class PersonalizeActivity extends Activity {
         page.addView(label("clean refresh"), below(dp(38, 22)));
         page.addView(refreshChoice(), below(dp(14, 8)));
         page.addView(text("A quick black flash when you come back home, to clear e-ink ghosting.",
+                sp(15, 11), fonts.mono, GRAPHITE), below(dp(10, 6)));
+
+        page.addView(label("tap the date"), below(dp(38, 22)));
+        page.addView(lightChoice(), below(dp(14, 8)));
+        page.addView(text("Light on/off switches the front light. If that does nothing on your "
+                + "device, choose brightness to open Boox's light panel instead.",
                 sp(15, 11), fonts.mono, GRAPHITE), below(dp(10, 6)));
 
         page.addView(new View(this), new LinearLayout.LayoutParams(0, dp(24, 20), 1f));
@@ -134,6 +141,26 @@ public class PersonalizeActivity extends Activity {
         return row;
     }
 
+    private View lightChoice() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        lightToggle = button("light on/off", Color.WHITE, INK);
+        lightToggle.setOnClickListener(v -> {
+            lightPanel = false;
+            refresh();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(56, 44), 1f);
+        lp.rightMargin = dp(12, 6);
+        row.addView(lightToggle, lp);
+        lightPanelChoice = button("brightness", Color.WHITE, INK);
+        lightPanelChoice.setOnClickListener(v -> {
+            lightPanel = true;
+            refresh();
+        });
+        row.addView(lightPanelChoice, new LinearLayout.LayoutParams(0, dp(56, 44), 1f));
+        return row;
+    }
+
     /** smaller  [ 100% ]  bigger */
     private View sizeRow() {
         LinearLayout row = new LinearLayout(this);
@@ -168,6 +195,10 @@ public class PersonalizeActivity extends Activity {
         refreshOn.setTextColor(cleanRefresh ? Color.WHITE : INK);
         refreshOff.setBackground(outline(cleanRefresh ? Color.WHITE : INK));
         refreshOff.setTextColor(cleanRefresh ? INK : Color.WHITE);
+        lightToggle.setBackground(outline(lightPanel ? Color.WHITE : INK));
+        lightToggle.setTextColor(lightPanel ? INK : Color.WHITE);
+        lightPanelChoice.setBackground(outline(lightPanel ? INK : Color.WHITE));
+        lightPanelChoice.setTextColor(lightPanel ? Color.WHITE : INK);
     }
 
     private View buttons() {
@@ -183,6 +214,7 @@ public class PersonalizeActivity extends Activity {
             prefs.saveAppIcons(appIcons);
             prefs.saveZoom(zoom);
             prefs.saveCleanRefresh(cleanRefresh);
+            prefs.saveLightPanel(lightPanel);
             finish();
         });
         row.addView(save, new LinearLayout.LayoutParams(0, dp(68, 50), 2f));
