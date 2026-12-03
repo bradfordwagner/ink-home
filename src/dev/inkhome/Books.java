@@ -27,12 +27,15 @@ final class Books {
     static final class Book {
         final String kind;   // "kindle" or "file"
         String title;
+        /** Title is a stand-in we may replace with the real one once we find it. */
+        boolean autoTitle;
         final String target; // ASIN, or content:// URI
         final String mime;   // files only
 
-        Book(String kind, String title, String target, String mime) {
+        Book(String kind, String title, String target, String mime, boolean autoTitle) {
             this.kind = kind;
             this.title = title;
+            this.autoTitle = autoTitle;
             this.target = target;
             this.mime = mime;
         }
@@ -63,8 +66,11 @@ final class Books {
             JSONArray a = new JSONArray(store(c).getString(KEY, "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
-                out.add(new Book(o.getString("kind"), o.optString("title"),
-                        o.getString("target"), o.optString("mime", null)));
+                String title = o.optString("title");
+                // 1.3.0 builds saved the stand-in "Kindle book" without the flag
+                boolean auto = o.optBoolean("autoTitle", "Kindle book".equals(title));
+                out.add(new Book(o.getString("kind"), title,
+                        o.getString("target"), o.optString("mime", null), auto));
             }
         } catch (Exception ignored) {
             // unreadable list: start again rather than crash the home screen
@@ -77,7 +83,8 @@ final class Books {
         try {
             for (Book b : books) {
                 JSONObject o = new JSONObject()
-                        .put("kind", b.kind).put("title", b.title).put("target", b.target);
+                        .put("kind", b.kind).put("title", b.title).put("target", b.target)
+                        .put("autoTitle", b.autoTitle);
                 if (b.mime != null) o.put("mime", b.mime);
                 a.put(o);
             }

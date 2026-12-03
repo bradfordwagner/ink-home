@@ -6,12 +6,17 @@
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
-    <!-- for the Wi-Fi mark on the status line, nothing else -->
+    <!-- for the Wi-Fi mark on the status line -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- only to fetch a Kindle book's cover and title once, when it's added -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Android 11+ hides other apps' launcher entries unless we ask -->
     <queries>
         <package android:name="com.amazon.kindle" />
+        <!-- Boox's library database, for reading progress -->
+        <provider android:authorities="com.onyx.content.database.ContentProvider" />
+        <provider android:authorities="com.onyx.android.sdk.data.provider" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="*/*" />

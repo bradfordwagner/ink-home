@@ -41,6 +41,8 @@ public class AddBookActivity extends Activity {
     private View linkBlock, fileBlock;
     private Uri file;
     private String fileMime;
+    /** The title field holds what we guessed from the file name, not what was typed. */
+    private boolean titleFromFileName;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -101,7 +103,15 @@ public class AddBookActivity extends Activity {
         page.addView(fileName, below(dp(14, 10)));
 
         page.addView(text("title", sp(15, 12), fonts.mono, GRAPHITE), below(dp(30, 20)));
-        titleField = field("what it's called on home", InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        titleField = field("filled in for you if left blank", InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        titleField.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable s) {
+                // typing over our guess makes it theirs
+                if (titleField.hasFocus()) titleFromFileName = false;
+            }
+        });
         page.addView(titleField, below(dp(10, 6)));
         page.addView(rule(dp(1)), below(dp(8, 6), dp(1)));
 
@@ -157,6 +167,7 @@ public class AddBookActivity extends Activity {
             String n = displayName(file);
             int dot = n.lastIndexOf('.');
             titleField.setText(dot > 0 ? n.substring(0, dot) : n);
+            titleFromFileName = true;
         }
         error.setText("");
         refresh();
@@ -182,14 +193,17 @@ public class AddBookActivity extends Activity {
                 error.setText("Paste the book's Amazon link first.");
                 return;
             }
-            book = new Books.Book("kindle", title.isEmpty() ? "Kindle book" : title, asin, null);
+            // left blank: a stand-in until the real title is fetched
+            book = new Books.Book("kindle", title.isEmpty() ? "Kindle book" : title, asin, null,
+                    title.isEmpty());
         } else {
             if (file == null) {
                 error.setText("Choose a file first.");
                 return;
             }
+            // the file name until the book's own title is read out of it
             book = new Books.Book("file", title.isEmpty() ? displayName(file) : title,
-                    file.toString(), fileMime);
+                    file.toString(), fileMime, title.isEmpty() || titleFromFileName);
         }
         Books.add(this, book);
         finish();

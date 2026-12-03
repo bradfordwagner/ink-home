@@ -21,7 +21,7 @@ I bought a Go 10.3 for reading and for planning my work. The stock home screen a
 - **The year so far**, one block per month.
 - **A status line** with your name, your title and a small icon, plus uptime, Wi-Fi and battery. Hold it to change what it says.
 
-No account, no network access, no background service. The APK is about 700 KB, most of it fonts.
+No account, no background service. The only network use is fetching a Kindle book's cover and title once, when you add it to the reading row; everything else works offline. The APK is about 700 KB, most of it fonts.
 
 ## Will it work on my Boox?
 

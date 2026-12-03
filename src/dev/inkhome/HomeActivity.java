@@ -112,6 +112,9 @@ public class HomeActivity extends Activity {
         super.onResume();
         loadApps();
         loadBooks();
+        // covers, titles and progress arrive in the background
+        Covers.fillIn(this, this::loadBooks);
+        Progress.refresh(this, this::loadBooks);
         showOwner();
         IntentFilter filter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         filter.addAction(Intent.ACTION_TIME_TICK);
@@ -385,37 +388,116 @@ public class HomeActivity extends Activity {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                     GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
             lp.width = 0;
-            lp.height = dp(112, 78);
+            lp.height = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT);
             lp.setMargins(0, 0, i % columns == columns - 1 ? 0 : gap, gap);
             bookGrid.addView(tile, lp);
         }
     }
 
-    /** Outlined box: glyph, title on up to two lines, a black tag saying what it is. */
+    static final int BOOK_HEIGHT = 150;
+    static final int BOOK_HEIGHT_COMPACT = 100;
+
+    /**
+     * Outlined box: the cover on the left (or a book glyph until there is one),
+     * then the title, a black tag saying what it is, and how far in you are
+     * when Boox shares that.
+     */
     private View bookTile(Books.Book book) {
         LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(14, 8), dp(12, 7), dp(14, 8), dp(12, 7));
-        android.graphics.drawable.GradientDrawable frame = new android.graphics.drawable.GradientDrawable();
-        frame.setColor(Color.WHITE);
-        frame.setStroke(dp(1.5f), INK);
-        box.setBackground(frame);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        int pad = dp(8, 6);
+        box.setPadding(pad, pad, dp(12, 8), pad);
+        box.setBackground(outlined(Color.WHITE, dp(1.5f)));
 
-        box.addView(icon(new Glyph(Glyph.Kind.BOOK, 1.5f, INK)), sized(dp(26, 18), dp(26, 18), 0, 0));
+        int coverH = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT) - 2 * pad;
+        int coverW = Math.round(coverH * 2f / 3f);
+        android.graphics.Bitmap cover = Covers.forDisplay(this, book, coverW, coverH);
+        ImageView art = new ImageView(this);
+        if (cover != null) {
+            android.graphics.drawable.BitmapDrawable d =
+                    new android.graphics.drawable.BitmapDrawable(getResources(), cover);
+            d.setFilterBitmap(false); // already dithered at this exact size
+            art.setImageDrawable(d);
+            art.setScaleType(ImageView.ScaleType.CENTER);
+            art.setBackground(outlined(Color.WHITE, dp(1)));
+        } else {
+            Glyph g = new Glyph(Glyph.Kind.BOOK, 1.5f, INK);
+            art.setImageDrawable(g);
+            art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int gp = coverW / 4;
+            art.setPadding(gp, gp, gp, gp);
+            art.setBackground(outlined(Color.WHITE, dp(1)));
+        }
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(coverW, coverH);
+        ap.rightMargin = dp(12, 8);
+        box.addView(art, ap);
+
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
         TextView title = text(book.title, sp(16, 12), fonts.monoBold, INK);
-        title.setMaxLines(2);
+        title.setMaxLines(3);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        tp.topMargin = dp(6, 4);
-        box.addView(title, tp);
+        words.addView(title, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView tag = text(book.tag(), sp(12, 9), fonts.monoBold, Color.WHITE);
         tag.setBackgroundColor(INK);
         tag.setPadding(dp(6, 4), dp(2, 1), dp(6, 4), dp(2, 1));
-        box.addView(tag, new LinearLayout.LayoutParams(
+        words.addView(tag, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        Float read = Progress.of(book);
+        if (read != null) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            View bar = new View(this);
+            bar.setBackground(new ReadBar(read, dp(1)));
+            row.addView(bar, new LinearLayout.LayoutParams(0, dp(8, 6), 1f));
+            TextView pct = text(Math.round(read * 100) + "%", sp(12, 9), fonts.mono, INK);
+            pct.setPadding(dp(8, 5), 0, 0, 0);
+            row.addView(pct);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rp.topMargin = dp(8, 5);
+            words.addView(row, rp);
+        }
+        box.addView(words, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         return box;
+    }
+
+    /** An outlined bar filled solid black up to how far you've read. */
+    private static final class ReadBar extends android.graphics.drawable.Drawable {
+        private final float fraction;
+        private final android.graphics.Paint ink = new android.graphics.Paint();
+        private final float stroke;
+
+        ReadBar(float fraction, float strokePx) {
+            this.fraction = fraction;
+            this.stroke = strokePx;
+            ink.setColor(INK);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas c) {
+            android.graphics.Rect b = getBounds();
+            ink.setStyle(android.graphics.Paint.Style.STROKE);
+            ink.setStrokeWidth(stroke);
+            c.drawRect(b.left + stroke / 2, b.top + stroke / 2, b.right - stroke / 2, b.bottom - stroke / 2, ink);
+            ink.setStyle(android.graphics.Paint.Style.FILL);
+            c.drawRect(b.left, b.top, b.left + b.width() * fraction, b.bottom, ink);
+        }
+
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
+    private android.graphics.drawable.GradientDrawable outlined(int fill, int stroke) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(fill);
+        g.setStroke(stroke, INK);
+        return g;
     }
 
     /** Hold a book: rename it, move it first, or take it off the row. */
@@ -458,7 +540,10 @@ public class HomeActivity extends Activity {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Save", (d, w) -> {
                     String t = field.getText().toString().trim();
-                    if (!t.isEmpty()) book.title = t;
+                    if (!t.isEmpty()) {
+                        book.title = t;
+                        book.autoTitle = false; // theirs now; don't overwrite it
+                    }
                     Books.save(this, books);
                     loadBooks();
                 })

@@ -14,6 +14,15 @@
   Kindle book (paste its Amazon link) or a file on the device (EPUB, PDF, TXT,
   picked once; access survives reboots). Hold one to rename, remove or move it
   to the front.
+- Covers on the reading row, prepared for e-ink: greyscale, contrast stretched,
+  dithered to the panel's 16 grey levels at the exact size shown. Kindle covers
+  and titles are fetched once by ASIN and kept on the device; EPUB covers and
+  titles come out of the file, PDFs show their first page. Needs the INTERNET
+  permission, used only for that one Kindle fetch.
+- Leave the title blank and the real one fills in. A title you type or rename
+  is never overwritten.
+- Reading progress on file shortcuts, from Boox's library database when the
+  firmware shares it. Kindle doesn't share its position, so Kindle tiles have none.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
