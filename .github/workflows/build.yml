@@ -24,9 +24,9 @@ jobs:
         with:
           name: ink-home-apk
           path: build/ink-home-*.apk
-      # A release gives a plain APK link you can open straight from the device.
+      # Releases only when run by hand (Actions → build-apk → Run workflow), after review.
       - name: publish release
-        if: github.ref_type == 'branch'
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

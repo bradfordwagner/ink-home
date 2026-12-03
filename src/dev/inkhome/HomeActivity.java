@@ -10,8 +10,6 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.net.ConnectivityManager;
@@ -44,6 +42,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -60,8 +59,10 @@ public class HomeActivity extends Activity {
     static final int INK = Color.BLACK;
     static final int GRAPHITE = 0xFF4A4A4A;
 
-    private static final int COLUMNS = 3;
-    private static final int COLUMNS_COMPACT = 2;
+    private static final int COLUMNS = 5;
+    private static final int COLUMNS_COMPACT = 3;
+    static final int TILE_HEIGHT = 128;
+    static final int TILE_HEIGHT_COMPACT = 86;
     private static final long TAB_REPEAT_MS = 1400;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -73,7 +74,7 @@ public class HomeActivity extends Activity {
 
     private GridLayout appGrid;
     private ScrollView scroll;
-    private TextView listLabel, listToggle;
+    private TextView listLabel, listToggle, editLink;
     /** Showing every app rather than just the pinned ones. */
     private boolean showAll;
     private OwnerLine owner;
@@ -101,6 +102,7 @@ public class HomeActivity extends Activity {
 
         fonts = Fonts.get(this);
         prefs = new Prefs(this);
+        BwIcon.forget();
         compact = Screen.isCompact(this);
         setContentView(buildUi());
     }
@@ -258,6 +260,14 @@ public class HomeActivity extends Activity {
         listLabel = text("", sp(15, 12), fonts.monoBold, INK);
         box.addView(listLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
+        editLink = text("", sp(15, 12), fonts.mono, INK);
+        editLink.setPaintFlags(editLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        editLink.setGravity(Gravity.CENTER_VERTICAL);
+        editLink.setPadding(dp(16), 0, dp(8), 0);
+        editLink.setOnClickListener(v -> startActivity(new Intent(this, FavoritesActivity.class)));
+        box.addView(editLink, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
+
         listToggle = text("", sp(15, 12), fonts.mono, GRAPHITE);
         listToggle.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         listToggle.setPadding(dp(16), 0, 0, 0);
@@ -324,111 +334,52 @@ public class HomeActivity extends Activity {
 
     // ---- apps
 
-    private static final class App {
-        final String label;
-        final ComponentName component;
-        final ResolveInfo info;
-
-        App(String label, ComponentName component, ResolveInfo info) {
-            this.info = info;
-            this.label = label;
-            this.component = component;
-        }
-    }
-
     private void loadApps() {
-        PackageManager pm = getPackageManager();
-        Intent query = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        List<App> apps = new ArrayList<>();
-        for (ResolveInfo ri : pm.queryIntentActivities(query, 0)) {
-            String pkg = ri.activityInfo.packageName;
-            // skip ourselves and the stock launcher, which has its own tile
-            if (pkg.equals(getPackageName()) || pkg.equals(HomeRouter.STOCK_MAIN.getPackageName())) continue;
-            apps.add(new App(String.valueOf(ri.loadLabel(pm)).trim(),
-                    new ComponentName(pkg, ri.activityInfo.name), ri));
-        }
-        apps.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
-
-        // Pins for apps that have since been uninstalled are ignored, not shown.
-        Set<String> pins = prefs.favorites();
-        List<App> pinned = new ArrayList<>();
-        for (App app : apps) {
-            if (pins.contains(app.component.flattenToString())) pinned.add(app);
-        }
+        List<Apps.App> apps = Apps.load(this);
+        List<String> order = prefs.favorites();
+        Set<String> pins = new HashSet<>(order);
+        List<Apps.App> pinned = Apps.favorites(apps, order);
         boolean favoritesOnly = !showAll && !pinned.isEmpty();
 
         if (pinned.isEmpty()) {
             listLabel.setText("all apps");
-            listToggle.setText("hold an app to pin it");
-            listToggle.setClickable(false);
+            editLink.setText("pick favorites \u203A");
+            listToggle.setVisibility(View.GONE);
         } else {
             listLabel.setText(favoritesOnly ? "favorites" : "all apps");
+            editLink.setText("edit");
+            listToggle.setVisibility(View.VISIBLE);
             listToggle.setText(favoritesOnly ? "all apps \u203A" : "\u2039 favorites");
-            listToggle.setClickable(true);
         }
 
         boolean appIcons = prefs.appIcons();
         appGrid.removeAllViews();
-        for (final App app : favoritesOnly ? pinned : apps) {
-            final boolean isPinned = pins.contains(app.component.flattenToString());
-            LinearLayout cell = new LinearLayout(this);
-            cell.setOrientation(LinearLayout.HORIZONTAL);
-            cell.setGravity(Gravity.CENTER_VERTICAL);
-            cell.setPadding(0, 0, dp(10, 8), 0);
-
-            Drawable picture = appIcons ? appIcon(pm, app) : null;
-            if (picture != null) {
-                ImageView iv = icon(picture);
-                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                iv.setColorFilter(GRAYSCALE);
-                cell.addView(iv, sized(dp(40, 30), dp(40, 30), 0, dp(12, 9)));
-            } else {
-                String initial = app.label.isEmpty() ? "?" : app.label.substring(0, 1).toUpperCase();
-                cell.addView(icon(new Monogram(initial, fonts.monoBold, dp(1.25f))),
-                        sized(dp(32, 24), dp(32, 24), dp(4, 3), dp(16, 12)));
-            }
+        for (final Apps.App app : favoritesOnly ? pinned : apps) {
+            final boolean isPinned = pins.contains(app.key());
             // in the full list, pinned apps stand out in bold
-            TextView name = text(app.label, sp(18, 14),
-                    isPinned && !favoritesOnly ? fonts.monoBold : fonts.mono, INK);
-            name.setSingleLine(true);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            cell.addView(name);
-
-            cell.setOnClickListener(v -> open(new Intent(Intent.ACTION_MAIN)
+            Tile tile = new Tile(this, app, compact, appIcons, isPinned && !favoritesOnly);
+            tile.setOnClickListener(v -> open(new Intent(Intent.ACTION_MAIN)
                     .addCategory(Intent.CATEGORY_LAUNCHER)
                     .setComponent(app.component)
                     .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)));
-            cell.setOnLongClickListener(v -> {
+            tile.setOnLongClickListener(v -> {
                 appMenu(app, isPinned);
                 return true;
             });
-
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                    GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
-            lp.width = 0;
-            lp.height = dp(62, 46);
-            appGrid.addView(cell, lp);
+            appGrid.addView(tile, gridCell());
         }
     }
 
-    /** Colour icons turn to mush on a grey panel; flatten them to grey ourselves. */
-    private static final ColorMatrixColorFilter GRAYSCALE;
-    static {
-        ColorMatrix m = new ColorMatrix();
-        m.setSaturation(0f);
-        GRAYSCALE = new ColorMatrixColorFilter(m);
-    }
-
-    private static Drawable appIcon(PackageManager pm, App app) {
-        try {
-            return app.info.loadIcon(pm);
-        } catch (Exception e) {
-            return null; // falls back to the letter
-        }
+    private GridLayout.LayoutParams gridCell() {
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+        lp.width = 0;
+        lp.height = dp(TILE_HEIGHT, TILE_HEIGHT_COMPACT);
+        return lp;
     }
 
     /** Hold an app: pin or unpin it, or open its app info. */
-    private void appMenu(final App app, boolean isPinned) {
+    private void appMenu(final Apps.App app, boolean isPinned) {
         String[] choices = {
             isPinned ? "Remove from favorites" : "Add to favorites",
             "App info"
@@ -437,7 +388,7 @@ public class HomeActivity extends Activity {
                 .setTitle(app.label)
                 .setItems(choices, (d, which) -> {
                     if (which == 0) {
-                        prefs.toggleFavorite(app.component.flattenToString());
+                        prefs.toggleFavorite(app.key());
                         loadApps();
                     } else {
                         open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

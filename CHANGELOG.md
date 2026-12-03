@@ -2,8 +2,15 @@
 
 ## 1.3.0
 
-- App icons. The app list shows each app's own icon, turned grey so it reads on
-  e-ink. Hold the status line and pick "letters" under app list for the old look.
+- Apps are a grid of tiles: icon on top, name underneath. Three across on the
+  Palma, five on the 10" tablets.
+- Icons are drawn pure black on white, one bit per pixel at the exact size shown.
+  Apps' monochrome (themed) icons are used when they have one; otherwise the
+  icon is thresholded. "letters" on the personalize screen brings back the old look.
+- "edit" above the grid opens a favorites editor. Tap apps to tick them; the
+  number on each tick is its place on the home screen. "reorder" shows just the
+  favorites: tap one, tap another, they swap. Nothing changes until Done.
+- Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
 

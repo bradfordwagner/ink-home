@@ -38,6 +38,11 @@
         </activity>
 
         <activity
+            android:name=".FavoritesActivity"
+            android:exported="false"
+            android:excludeFromRecents="true" />
+
+        <activity
             android:name=".PersonalizeActivity"
             android:exported="false"
             android:excludeFromRecents="true"
