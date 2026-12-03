@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- App icons. The app list shows each app's own icon, turned grey so it reads on
+  e-ink. Hold the status line and pick "letters" under app list for the old look.
+
 ## 1.2.0
 
 - Favorites. Hold an app and choose Add to favorites; once anything is pinned the

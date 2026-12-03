@@ -53,4 +53,13 @@ final class Prefs {
         store.edit().putStringSet("favorites", f).apply();
         return pinned;
     }
+
+    /** Real app icons in the list, or the original letters. */
+    boolean appIcons() {
+        return store.getBoolean("appIcons", true);
+    }
+
+    void saveAppIcons(boolean on) {
+        store.edit().putBoolean("appIcons", on).apply();
+    }
 }

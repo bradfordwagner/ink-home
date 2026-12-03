@@ -10,6 +10,8 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.net.ConnectivityManager;
@@ -325,8 +327,10 @@ public class HomeActivity extends Activity {
     private static final class App {
         final String label;
         final ComponentName component;
+        final ResolveInfo info;
 
-        App(String label, ComponentName component) {
+        App(String label, ComponentName component, ResolveInfo info) {
+            this.info = info;
             this.label = label;
             this.component = component;
         }
@@ -341,7 +345,7 @@ public class HomeActivity extends Activity {
             // skip ourselves and the stock launcher, which has its own tile
             if (pkg.equals(getPackageName()) || pkg.equals(HomeRouter.STOCK_MAIN.getPackageName())) continue;
             apps.add(new App(String.valueOf(ri.loadLabel(pm)).trim(),
-                    new ComponentName(pkg, ri.activityInfo.name)));
+                    new ComponentName(pkg, ri.activityInfo.name), ri));
         }
         apps.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
 
@@ -363,6 +367,7 @@ public class HomeActivity extends Activity {
             listToggle.setClickable(true);
         }
 
+        boolean appIcons = prefs.appIcons();
         appGrid.removeAllViews();
         for (final App app : favoritesOnly ? pinned : apps) {
             final boolean isPinned = pins.contains(app.component.flattenToString());
@@ -371,9 +376,17 @@ public class HomeActivity extends Activity {
             cell.setGravity(Gravity.CENTER_VERTICAL);
             cell.setPadding(0, 0, dp(10, 8), 0);
 
-            String initial = app.label.isEmpty() ? "?" : app.label.substring(0, 1).toUpperCase();
-            cell.addView(icon(new Monogram(initial, fonts.monoBold, dp(1.25f))),
-                    sized(dp(32, 24), dp(32, 24), 0, dp(14, 10)));
+            Drawable picture = appIcons ? appIcon(pm, app) : null;
+            if (picture != null) {
+                ImageView iv = icon(picture);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                iv.setColorFilter(GRAYSCALE);
+                cell.addView(iv, sized(dp(40, 30), dp(40, 30), 0, dp(12, 9)));
+            } else {
+                String initial = app.label.isEmpty() ? "?" : app.label.substring(0, 1).toUpperCase();
+                cell.addView(icon(new Monogram(initial, fonts.monoBold, dp(1.25f))),
+                        sized(dp(32, 24), dp(32, 24), dp(4, 3), dp(16, 12)));
+            }
             // in the full list, pinned apps stand out in bold
             TextView name = text(app.label, sp(18, 14),
                     isPinned && !favoritesOnly ? fonts.monoBold : fonts.mono, INK);
@@ -395,6 +408,22 @@ public class HomeActivity extends Activity {
             lp.width = 0;
             lp.height = dp(62, 46);
             appGrid.addView(cell, lp);
+        }
+    }
+
+    /** Colour icons turn to mush on a grey panel; flatten them to grey ourselves. */
+    private static final ColorMatrixColorFilter GRAYSCALE;
+    static {
+        ColorMatrix m = new ColorMatrix();
+        m.setSaturation(0f);
+        GRAYSCALE = new ColorMatrixColorFilter(m);
+    }
+
+    private static Drawable appIcon(PackageManager pm, App app) {
+        try {
+            return app.info.loadIcon(pm);
+        } catch (Exception e) {
+            return null; // falls back to the letter
         }
     }
 

@@ -44,6 +44,8 @@ public class PersonalizeActivity extends Activity {
     private EditText nameField, titleField;
     private OwnerLine preview;
     private Glyph.Kind mark;
+    private boolean appIcons;
+    private TextView lettersChoice, iconsChoice;
     private final Map<Glyph.Kind, FrameLayout> markCells = new EnumMap<>(Glyph.Kind.class);
 
     @Override
@@ -59,6 +61,7 @@ public class PersonalizeActivity extends Activity {
         prefs = new Prefs(this);
         compact = Screen.isCompact(this);
         mark = prefs.mark();
+        appIcons = prefs.appIcons();
         setContentView(buildUi());
         refresh();
     }
@@ -90,7 +93,10 @@ public class PersonalizeActivity extends Activity {
         page.addView(label("mark"), below(dp(38, 18)));
         page.addView(markGrid(), below(dp(14, 8)));
 
-        page.addView(label("preview"), below(dp(38, 10)));
+        page.addView(label("app list"), below(dp(38, 10)));
+        page.addView(iconChoice(), below(dp(14, 8)));
+
+        page.addView(label("preview"), below(dp(38, 18)));
         preview = new OwnerLine(this);
         preview.setBackgroundColor(INK);
         preview.setPadding(dp(28, 14), 0, dp(28, 14), 0);
@@ -112,6 +118,27 @@ public class PersonalizeActivity extends Activity {
         scroll.addView(page, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         return scroll;
+    }
+
+    /** Letters (the original look) or each app's own icon, in grey. */
+    private View iconChoice() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        lettersChoice = button("letters", Color.WHITE, INK);
+        lettersChoice.setOnClickListener(v -> {
+            appIcons = false;
+            refresh();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(56, 44), 1f);
+        lp.rightMargin = dp(12, 6);
+        row.addView(lettersChoice, lp);
+        iconsChoice = button("app icons", Color.WHITE, INK);
+        iconsChoice.setOnClickListener(v -> {
+            appIcons = true;
+            refresh();
+        });
+        row.addView(iconsChoice, new LinearLayout.LayoutParams(0, dp(56, 44), 1f));
+        return row;
     }
 
     private View titleChips() {
@@ -177,6 +204,7 @@ public class PersonalizeActivity extends Activity {
         TextView save = button("Save", INK, Color.WHITE);
         save.setOnClickListener(v -> {
             prefs.save(nameField.getText().toString(), titleField.getText().toString(), mark);
+            prefs.saveAppIcons(appIcons);
             finish();
         });
         row.addView(save, new LinearLayout.LayoutParams(0, dp(68, 50), 2f));
@@ -190,6 +218,12 @@ public class PersonalizeActivity extends Activity {
             e.getValue().setBackground(outline(chosen ? INK : Color.WHITE));
             ((ImageView) e.getValue().getChildAt(0)).setImageDrawable(
                     new Glyph(e.getKey(), 1.6f, chosen ? Color.WHITE : INK));
+        }
+        if (iconsChoice != null) {
+            iconsChoice.setBackground(outline(appIcons ? INK : Color.WHITE));
+            iconsChoice.setTextColor(appIcons ? Color.WHITE : INK);
+            lettersChoice.setBackground(outline(appIcons ? Color.WHITE : INK));
+            lettersChoice.setTextColor(appIcons ? INK : Color.WHITE);
         }
         preview.show(nameField.getText().toString().trim(),
                 titleField.getText().toString().trim(), mark, "your name");
