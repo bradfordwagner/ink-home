@@ -21,6 +21,25 @@ jobs:
       # ubuntu-latest ships the Android SDK at $ANDROID_HOME; make sure the
       # pieces build.sh needs are there.
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35" >/dev/null
+      # One fixed signing key, kept in repo secrets, so each build installs over
+      # the last and keeps its settings. Without the secrets the build still
+      # works, signed with a throwaway key (uninstall needed between builds).
+      - name: signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.INKHOME_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.INKHOME_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "KEYSTORE=$RUNNER_TEMP/release.jks"
+              echo "KEYSTORE_PASS=$KEYSTORE_PASS"
+              echo "KEY_ALIAS=inkhome"
+            } > local.env
+            echo "signing with the release key"
+          else
+            echo "::warning::INKHOME_KEYSTORE_B64 not set; signing with a throwaway key"
+          fi
       - run: BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" PLATFORM="$ANDROID_HOME/platforms/android-35" sh ./build.sh
       # Uploaded as the bare APK, not a zip: one tap in the browser installs it.
       # With archive: false the artifact takes the file's name.
