@@ -66,6 +66,8 @@ public class HomeActivity extends Activity {
     private TextView readingLabel, reorderLink, addLink;
     /** Reading row in tap-to-swap mode, and the book picked for the swap. */
     private boolean reorderingBooks;
+    /** Section options (add, reorder / find, edit, all apps) shown; title tap toggles. */
+    private boolean readingOpen, appsOpen;
     private int pickedBook = -1;
     private ScrollView scroll;
     private TextView listLabel, listToggle, editLink;
@@ -173,6 +175,11 @@ public class HomeActivity extends Activity {
             loadApps();
         }
         closeFind();
+        if (readingOpen || appsOpen) {
+            readingOpen = appsOpen = false;
+            loadBooks();
+            loadApps();
+        }
                 if (reorderingBooks) {
             reorderingBooks = false;
             pickedBook = -1;
@@ -393,7 +400,14 @@ public class HomeActivity extends Activity {
         box.setGravity(Gravity.CENTER_VERTICAL);
 
         listLabel = text("", sp(15, 12), fonts.monoBold, INK);
-        box.addView(listLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        listLabel.setOnClickListener(v -> {
+            if (query != null) return; // find has its own cancel
+            appsOpen = !appsOpen;
+            loadApps();
+        });
+        // the whole left side of the header is the tap target
+        listLabel.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(listLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
 
         findLink = text("find", sp(15, 12), fonts.mono, INK);
         findLink.setPaintFlags(findLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
@@ -431,8 +445,13 @@ public class HomeActivity extends Activity {
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
         readingLabel = text("reading", sp(15, 12), fonts.monoBold, INK);
-        box.addView(readingLabel,
-                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        readingLabel.setOnClickListener(v -> {
+            readingOpen = !readingOpen;
+            loadBooks();
+        });
+        // the whole left side of the header is the tap target
+        readingLabel.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(readingLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
 
         reorderLink = text("reorder", sp(15, 12), fonts.mono, INK);
         reorderLink.setPaintFlags(reorderLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
@@ -463,13 +482,16 @@ public class HomeActivity extends Activity {
 
         // reorder only makes sense with two or more; leave the mode if a removal drops below
         if (books.size() < 2) reorderingBooks = false;
-        reorderLink.setVisibility(books.size() > 1 ? View.VISIBLE : View.GONE);
+        // options stay hidden until the title is tapped (reorder's "done" always shows)
+        reorderLink.setVisibility(books.size() > 1 && (readingOpen || reorderingBooks)
+                ? View.VISIBLE : View.GONE);
         reorderLink.setText(reorderingBooks ? "done" : "reorder");
-        addLink.setVisibility(reorderingBooks ? View.GONE : View.VISIBLE);
+        addLink.setVisibility(readingOpen && !reorderingBooks ? View.VISIBLE : View.GONE);
         readingLabel.setText(!reorderingBooks ? "reading"
                 : pickedBook < 0 ? "tap a book to move" : "tap where it goes");
         if (books.isEmpty()) {
-            TextView hint = text("A Kindle book or an EPUB, one tap from here.",
+            TextView hint = text(readingOpen ? "A Kindle book or an EPUB, one tap from here."
+                    : "Tap \u201Creading\u201D to add a Kindle book or an EPUB.",
                     sp(15, 12), fonts.mono, GRAPHITE);
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                     GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(0, bookGrid.getColumnCount()));
@@ -716,8 +738,12 @@ public class HomeActivity extends Activity {
             listToggle.setVisibility(View.GONE);
             findLink.setVisibility(View.GONE);
         } else {
-            editLink.setVisibility(View.VISIBLE);
-            findLink.setVisibility(View.VISIBLE);
+            // options stay hidden until the title is tapped; while the full
+            // list is showing, keep the way back to favorites in view
+            boolean open = appsOpen || showAll;
+            editLink.setVisibility(open ? View.VISIBLE : View.GONE);
+            findLink.setVisibility(open ? View.VISIBLE : View.GONE);
+            if (!open) listToggle.setVisibility(View.GONE);
         }
 
         List<Apps.App> shown = finding ? (query.isEmpty() ? apps : matches(apps, query))
