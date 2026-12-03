@@ -95,4 +95,13 @@ final class Prefs {
         // commit, not apply: the screen is rebuilt straight after and reads it back
         store.edit().putFloat("zoom", z).commit();
     }
+
+    /** Flash the screen clean when coming back home from another app. */
+    boolean cleanRefresh() {
+        return store.getBoolean("cleanRefresh", true);
+    }
+
+    void saveCleanRefresh(boolean on) {
+        store.edit().putBoolean("cleanRefresh", on).apply();
+    }
 }

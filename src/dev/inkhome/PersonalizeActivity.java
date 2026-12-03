@@ -28,9 +28,9 @@ public class PersonalizeActivity extends Activity {
     private Fonts fonts;
     private Prefs prefs;
     private boolean compact;
-    private boolean appIcons;
+    private boolean appIcons, cleanRefresh;
     private float zoom;
-    private TextView lettersChoice, iconsChoice, sizeText;
+    private TextView lettersChoice, iconsChoice, sizeText, refreshOn, refreshOff;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -50,6 +50,7 @@ public class PersonalizeActivity extends Activity {
         prefs = new Prefs(this);
         compact = Screen.isCompact(this);
         appIcons = prefs.appIcons();
+        cleanRefresh = prefs.cleanRefresh();
         zoom = prefs.zoom();
         setContentView(buildUi());
         refresh();
@@ -72,6 +73,11 @@ public class PersonalizeActivity extends Activity {
         page.addView(label("size"), below(dp(38, 22)));
         page.addView(sizeRow(), below(dp(14, 8)));
         page.addView(text("Volume up and down do this on the home screen too.",
+                sp(15, 11), fonts.mono, GRAPHITE), below(dp(10, 6)));
+
+        page.addView(label("clean refresh"), below(dp(38, 22)));
+        page.addView(refreshChoice(), below(dp(14, 8)));
+        page.addView(text("A quick black flash when you come back home, to clear e-ink ghosting.",
                 sp(15, 11), fonts.mono, GRAPHITE), below(dp(10, 6)));
 
         page.addView(new View(this), new LinearLayout.LayoutParams(0, dp(24, 20), 1f));
@@ -108,6 +114,26 @@ public class PersonalizeActivity extends Activity {
         return row;
     }
 
+    private View refreshChoice() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        refreshOn = button("on", Color.WHITE, INK);
+        refreshOn.setOnClickListener(v -> {
+            cleanRefresh = true;
+            refresh();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(56, 44), 1f);
+        lp.rightMargin = dp(12, 6);
+        row.addView(refreshOn, lp);
+        refreshOff = button("off", Color.WHITE, INK);
+        refreshOff.setOnClickListener(v -> {
+            cleanRefresh = false;
+            refresh();
+        });
+        row.addView(refreshOff, new LinearLayout.LayoutParams(0, dp(56, 44), 1f));
+        return row;
+    }
+
     /** smaller  [ 100% ]  bigger */
     private View sizeRow() {
         LinearLayout row = new LinearLayout(this);
@@ -138,6 +164,10 @@ public class PersonalizeActivity extends Activity {
         lettersChoice.setBackground(outline(appIcons ? Color.WHITE : INK));
         lettersChoice.setTextColor(appIcons ? INK : Color.WHITE);
         sizeText.setText(Math.round(zoom * 100) + "%");
+        refreshOn.setBackground(outline(cleanRefresh ? INK : Color.WHITE));
+        refreshOn.setTextColor(cleanRefresh ? Color.WHITE : INK);
+        refreshOff.setBackground(outline(cleanRefresh ? Color.WHITE : INK));
+        refreshOff.setTextColor(cleanRefresh ? INK : Color.WHITE);
     }
 
     private View buttons() {
@@ -152,6 +182,7 @@ public class PersonalizeActivity extends Activity {
         save.setOnClickListener(v -> {
             prefs.saveAppIcons(appIcons);
             prefs.saveZoom(zoom);
+            prefs.saveCleanRefresh(cleanRefresh);
             finish();
         });
         row.addView(save, new LinearLayout.LayoutParams(0, dp(68, 50), 2f));

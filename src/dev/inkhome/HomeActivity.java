@@ -139,6 +139,15 @@ public class HomeActivity extends Activity {
         setContentView(fitBars(buildUi()));
     }
 
+    /** Coming back from another app (not a dialog, not first start). */
+    private boolean returning;
+
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        returning = true;
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -152,6 +161,11 @@ public class HomeActivity extends Activity {
         // covers, titles and progress arrive in the background
         Covers.fillIn(this, this::loadBooks);
         Progress.refresh(this, this::loadBooks);
+        if (returning && prefs.cleanRefresh()) {
+            // wait for the first frame so the flash wipes the real screen
+            getWindow().getDecorView().post(() -> CleanRefresh.run(this));
+        }
+        returning = false;
         // the clock redraws itself once a minute; the battery when it changes
         showBattery(registerReceiver(ticker, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
     }
