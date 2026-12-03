@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- Favorites. Hold an app and choose Add to favorites; once anything is pinned the
+  home screen lists only your pins. "all apps ›" above the list shows everything
+  (pinned apps in bold), and pressing Home goes back to favorites.
+- Holding an app now opens a small menu (favorites, App info) instead of jumping
+  straight to App info.
+
 ## 1.1.0
 
 - Fits phone-sized panels like the Palma 3 (824 x 1648). Below 600dp wide the home

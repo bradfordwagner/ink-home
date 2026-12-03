@@ -1,6 +1,7 @@
 package dev.inkhome;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -41,6 +42,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -69,6 +71,9 @@ public class HomeActivity extends Activity {
 
     private GridLayout appGrid;
     private ScrollView scroll;
+    private TextView listLabel, listToggle;
+    /** Showing every app rather than just the pinned ones. */
+    private boolean showAll;
     private OwnerLine owner;
     private TextView batteryText, uptimeText, yearText, dayText;
     private ImageView wifiIcon;
@@ -119,7 +124,11 @@ public class HomeActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        // Home pressed while already here
+        // Home pressed while already here: back to favorites, back to the top
+        if (showAll) {
+            showAll = false;
+            loadApps();
+        }
         if (scroll != null) scroll.scrollTo(0, 0);
     }
 
@@ -155,6 +164,8 @@ public class HomeActivity extends Activity {
                         new Intent(HomeRouter.ACTION_MAIN_SCREEN).setComponent(HomeRouter.STOCK_MAIN))),
                 widthMatch(dp(84, 52)));
         page.addView(rule(), ruleParams(dp(3, 2), 0, dp(18, 8)));
+
+        page.addView(listHeader(), widthMatch(dp(36, 30)));
 
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(compact ? COLUMNS_COMPACT : COLUMNS);
@@ -236,6 +247,28 @@ public class HomeActivity extends Activity {
         return r;
     }
 
+    /** "favorites" on the left, a switch to the other list on the right. */
+    private View listHeader() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+
+        listLabel = text("", sp(15, 12), fonts.monoBold, INK);
+        box.addView(listLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        listToggle = text("", sp(15, 12), fonts.mono, GRAPHITE);
+        listToggle.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        listToggle.setPadding(dp(16), 0, 0, 0);
+        listToggle.setOnClickListener(v -> {
+            showAll = !showAll;
+            loadApps();
+            scroll.scrollTo(0, 0);
+        });
+        box.addView(listToggle, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        return box;
+    }
+
     private View yearRow() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.HORIZONTAL);
@@ -312,8 +345,27 @@ public class HomeActivity extends Activity {
         }
         apps.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
 
+        // Pins for apps that have since been uninstalled are ignored, not shown.
+        Set<String> pins = prefs.favorites();
+        List<App> pinned = new ArrayList<>();
+        for (App app : apps) {
+            if (pins.contains(app.component.flattenToString())) pinned.add(app);
+        }
+        boolean favoritesOnly = !showAll && !pinned.isEmpty();
+
+        if (pinned.isEmpty()) {
+            listLabel.setText("all apps");
+            listToggle.setText("hold an app to pin it");
+            listToggle.setClickable(false);
+        } else {
+            listLabel.setText(favoritesOnly ? "favorites" : "all apps");
+            listToggle.setText(favoritesOnly ? "all apps \u203A" : "\u2039 favorites");
+            listToggle.setClickable(true);
+        }
+
         appGrid.removeAllViews();
-        for (final App app : apps) {
+        for (final App app : favoritesOnly ? pinned : apps) {
+            final boolean isPinned = pins.contains(app.component.flattenToString());
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.HORIZONTAL);
             cell.setGravity(Gravity.CENTER_VERTICAL);
@@ -322,7 +374,9 @@ public class HomeActivity extends Activity {
             String initial = app.label.isEmpty() ? "?" : app.label.substring(0, 1).toUpperCase();
             cell.addView(icon(new Monogram(initial, fonts.monoBold, dp(1.25f))),
                     sized(dp(32, 24), dp(32, 24), 0, dp(14, 10)));
-            TextView name = text(app.label, sp(18, 14), fonts.mono, INK);
+            // in the full list, pinned apps stand out in bold
+            TextView name = text(app.label, sp(18, 14),
+                    isPinned && !favoritesOnly ? fonts.monoBold : fonts.mono, INK);
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
             cell.addView(name);
@@ -332,8 +386,7 @@ public class HomeActivity extends Activity {
                     .setComponent(app.component)
                     .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)));
             cell.setOnLongClickListener(v -> {
-                open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", app.component.getPackageName(), null)));
+                appMenu(app, isPinned);
                 return true;
             });
 
@@ -343,6 +396,26 @@ public class HomeActivity extends Activity {
             lp.height = dp(62, 46);
             appGrid.addView(cell, lp);
         }
+    }
+
+    /** Hold an app: pin or unpin it, or open its app info. */
+    private void appMenu(final App app, boolean isPinned) {
+        String[] choices = {
+            isPinned ? "Remove from favorites" : "Add to favorites",
+            "App info"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(app.label)
+                .setItems(choices, (d, which) -> {
+                    if (which == 0) {
+                        prefs.toggleFavorite(app.component.flattenToString());
+                        loadApps();
+                    } else {
+                        open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", app.component.getPackageName(), null)));
+                    }
+                })
+                .show();
     }
 
     // ---- status

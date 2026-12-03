@@ -3,6 +3,9 @@ package dev.inkhome;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /** What the owner chose on the personalize screen. */
 final class Prefs {
 
@@ -35,5 +38,19 @@ final class Prefs {
                 .putString("title", title.trim())
                 .putString("mark", mark.name())
                 .apply();
+    }
+
+    /** Pinned apps, as flattened component names. Empty means show everything. */
+    Set<String> favorites() {
+        // copy: the set SharedPreferences hands back must not be modified
+        return new HashSet<>(store.getStringSet("favorites", new HashSet<>()));
+    }
+
+    /** Pins the app if it isn't pinned, unpins it if it is. Returns whether it's pinned now. */
+    boolean toggleFavorite(String component) {
+        Set<String> f = favorites();
+        boolean pinned = f.add(component) || !f.remove(component);
+        store.edit().putStringSet("favorites", f).apply();
+        return pinned;
     }
 }
