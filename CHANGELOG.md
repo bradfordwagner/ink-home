@@ -45,7 +45,6 @@
 - The header sits at the very top when the status bar is hidden: the home
   screen now draws edge to edge and only makes room for bars that are showing.
   On the Palma there's less space above it, and a slightly smaller day name.
-- The time always shows AM/PM, even when the device is set to 24-hour.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
