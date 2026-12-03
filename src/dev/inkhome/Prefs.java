@@ -85,4 +85,14 @@ final class Prefs {
     void saveAppIcons(boolean on) {
         store.edit().putBoolean("appIcons", on).apply();
     }
+
+    /** Screen size multiplier set with the volume keys; 1 is as designed. */
+    float zoom() {
+        return store.getFloat("zoom", 1f);
+    }
+
+    void saveZoom(float z) {
+        // commit, not apply: the screen is rebuilt straight after and reads it back
+        store.edit().putFloat("zoom", z).commit();
+    }
 }

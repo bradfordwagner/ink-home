@@ -29,6 +29,9 @@
 - Files, Library and Settings are one row at the end, below the apps. Reading
   and favorites come first; scroll down for the rest. Notes, Quick note,
   Boox home and the year bar are gone.
+- Volume up and down on the home screen make everything bigger or smaller,
+  70% to 150% in steps of 10. The size sticks, and the other Ink Home screens
+  follow it.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0

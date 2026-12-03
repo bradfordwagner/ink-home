@@ -84,6 +84,40 @@ public class HomeActivity extends Activity {
     };
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(Zoom.apply(base));
+    }
+
+    /** Volume up and down make everything bigger or smaller. */
+    @Override
+    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+                || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (event.getRepeatCount() == 0) {
+                int dir = keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1;
+                float z = Zoom.step(this, dir);
+                if (z < 0) {
+                    Toast.makeText(this, dir > 0 ? "Largest size" : "Smallest size",
+                            Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Size " + Math.round(z * 100) + "%", Toast.LENGTH_SHORT).show();
+                    recreate();
+                }
+            }
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
+        // swallow the release too, so the system volume panel never shows
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
+                || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return true;
+        return super.onKeyUp(keyCode, event);
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Window w = getWindow();

@@ -45,6 +45,11 @@ public class AddBookActivity extends Activity {
     private boolean titleFromFileName;
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(Zoom.apply(base));
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Window w = getWindow();
