@@ -48,9 +48,6 @@
 - Clean refresh: coming back home from another app flashes the screen black
   for a moment, which clears e-ink ghosting. On by default; switch it off in
   personalize.
-- Tap the date or time to switch the front light on or off. Uses the Boox
-  firmware's light key; if your firmware ignores it, personalize can make the
-  tap open Boox's brightness panel instead. Hold still opens personalize.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0

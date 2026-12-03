@@ -104,13 +104,4 @@ final class Prefs {
     void saveCleanRefresh(boolean on) {
         store.edit().putBoolean("cleanRefresh", on).apply();
     }
-
-    /** Tapping the date opens Boox's brightness panel instead of toggling the light. */
-    boolean lightPanel() {
-        return store.getBoolean("lightPanel", false);
-    }
-
-    void saveLightPanel(boolean on) {
-        store.edit().putBoolean("lightPanel", on).apply();
-    }
 }
