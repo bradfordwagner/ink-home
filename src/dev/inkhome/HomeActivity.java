@@ -136,7 +136,7 @@ public class HomeActivity extends Activity {
         BwIcon.forget();
         compact = Screen.isCompact(this);
         builtAtZoom = Zoom.level(this);
-        setContentView(buildUi());
+        setContentView(fitBars(buildUi()));
     }
 
     @Override
@@ -196,10 +196,30 @@ public class HomeActivity extends Activity {
 
     // ---- layout
 
+    /**
+     * Draw to the top edge and leave room only for system bars that are
+     * actually on screen. Boox can hide the status bar, but a window laid out
+     * the usual way still keeps an empty strip where it would be.
+     */
+    private View fitBars(final View root) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return root;
+        getWindow().setDecorFitsSystemWindows(false);
+        final int left = root.getPaddingLeft(), top = root.getPaddingTop(),
+                right = root.getPaddingRight(), bottom = root.getPaddingBottom();
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime());
+            v.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom + bars.bottom);
+            return android.view.WindowInsets.CONSUMED;
+        });
+        return root;
+    }
+
+
     private View buildUi() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(58, 20), dp(56, 6), dp(58, 20), 0);
+        page.setPadding(dp(58, 20), dp(56, 4), dp(58, 20), 0);
 
         page.addView(header());
         page.addView(rule(), ruleParams(dp(3, 2), dp(26, 14), dp(18, 8)));

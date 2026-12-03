@@ -42,8 +42,9 @@
 - Section options are tucked away: tap "reading" for add, reorder and remove, tap
   "favorites" for find, edit and all apps. Tap the title again, or press
   Home, to tuck them away.
-- On the Palma the header sits higher: less space above it, and a slightly
-  smaller day name.
+- The header sits at the very top when the status bar is hidden: the home
+  screen now draws edge to edge and only makes room for bars that are showing.
+  On the Palma there's less space above it, and a slightly smaller day name.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
