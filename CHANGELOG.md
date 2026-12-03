@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Fits phone-sized panels like the Palma 3 (824 x 1648). Below 600dp wide the home
+  screen switches to smaller type, tighter margins and two app columns; the status
+  line ellipsizes a long name instead of pushing the battery off the edge.
+- Personalize screen scrolls, so it works on short panels and with the keyboard up.
+  The title chips slide sideways when they don't fit.
+- The 10" layout is unchanged.
+
 ## 1.0.0
 
 First public release.

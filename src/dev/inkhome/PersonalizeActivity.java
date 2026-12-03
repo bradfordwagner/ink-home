@@ -16,8 +16,10 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.EnumMap;
@@ -38,6 +40,7 @@ public class PersonalizeActivity extends Activity {
 
     private Fonts fonts;
     private Prefs prefs;
+    private boolean compact;
     private EditText nameField, titleField;
     private OwnerLine preview;
     private Glyph.Kind mark;
@@ -54,6 +57,7 @@ public class PersonalizeActivity extends Activity {
 
         fonts = Fonts.get(this);
         prefs = new Prefs(this);
+        compact = Screen.isCompact(this);
         mark = prefs.mark();
         setContentView(buildUi());
         refresh();
@@ -63,60 +67,75 @@ public class PersonalizeActivity extends Activity {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setBackgroundColor(Color.WHITE);
-        page.setPadding(dp(58), dp(56), dp(58), dp(48));
+        page.setPadding(dp(58, 20), dp(56, 20), dp(58, 20), dp(48, 20));
 
-        page.addView(text("Make it yours", 46, fonts.display, INK));
+        page.addView(text("Make it yours", sp(46, 28), fonts.display, INK));
         TextView intro = text("Your name and title sit on the black line at the foot of the "
-                + "home screen. Leave either one empty to hide it.", 20, fonts.serif, GRAPHITE);
-        intro.setLineSpacing(dp(5), 1f);
-        page.addView(intro, below(dp(14)));
-        page.addView(rule(), below(dp(28), dp(3)));
+                + "home screen. Leave either one empty to hide it.", sp(20, 14), fonts.serif, GRAPHITE);
+        intro.setLineSpacing(dp(5, 3), 1f);
+        page.addView(intro, below(dp(14, 8)));
+        page.addView(rule(), below(dp(28, 16), dp(3, 2)));
 
-        page.addView(label("name"), below(dp(34)));
+        page.addView(label("name"), below(dp(34, 18)));
         nameField = field(prefs.name(), "your name", 24);
-        page.addView(nameField, below(dp(10)));
-        page.addView(rule(), below(dp(10), dp(1)));
+        page.addView(nameField, below(dp(10, 6)));
+        page.addView(rule(), below(dp(10, 6), dp(1)));
 
-        page.addView(label("title"), below(dp(34)));
+        page.addView(label("title"), below(dp(34, 18)));
         titleField = field(prefs.title(), "what you do", 30);
-        page.addView(titleField, below(dp(10)));
-        page.addView(rule(), below(dp(10), dp(1)));
-        page.addView(titleChips(), below(dp(18)));
+        page.addView(titleField, below(dp(10, 6)));
+        page.addView(rule(), below(dp(10, 6), dp(1)));
+        page.addView(titleChips(), below(dp(18, 10)));
 
-        page.addView(label("mark"), below(dp(38)));
-        page.addView(markGrid(), below(dp(14)));
+        page.addView(label("mark"), below(dp(38, 18)));
+        page.addView(markGrid(), below(dp(14, 8)));
 
-        page.addView(label("preview"), below(dp(38)));
+        page.addView(label("preview"), below(dp(38, 10)));
         preview = new OwnerLine(this);
         preview.setBackgroundColor(INK);
-        preview.setPadding(dp(28), 0, dp(28), 0);
+        preview.setPadding(dp(28, 14), 0, dp(28, 14), 0);
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(62));
-        pp.topMargin = dp(14);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(62, 46));
+        pp.topMargin = dp(14, 8);
         page.addView(preview, pp);
 
-        page.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1f));
+        page.addView(new View(this), new LinearLayout.LayoutParams(0, dp(24, 20), 1f));
         page.addView(buttons());
-        return page;
+
+        // Scrolls when the keyboard is up or the panel is short; fills the
+        // screen otherwise so the buttons stay at the bottom.
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setBackgroundColor(Color.WHITE);
+        scroll.addView(page, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        return scroll;
     }
 
     private View titleChips() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         for (final String title : TITLES) {
-            TextView chip = text(title, 15, fonts.mono, INK);
+            TextView chip = text(title, sp(15, 12), fonts.mono, INK);
             chip.setBackground(outline(Color.WHITE));
-            chip.setPadding(dp(14), dp(10), dp(14), dp(10));
+            chip.setPadding(dp(14, 10), dp(10, 8), dp(14, 10), dp(10, 8));
             chip.setOnClickListener(v -> {
                 titleField.setText(title);
                 titleField.setSelection(title.length());
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = dp(10);
+            lp.rightMargin = dp(10, 6);
             row.addView(chip, lp);
         }
-        return row;
+        // six chips don't fit across a phone-sized panel, so they slide sideways
+        HorizontalScrollView slide = new HorizontalScrollView(this);
+        slide.setHorizontalScrollBarEnabled(false);
+        slide.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        slide.addView(row);
+        return slide;
     }
 
     private View markGrid() {
@@ -127,7 +146,7 @@ public class PersonalizeActivity extends Activity {
             FrameLayout cell = new FrameLayout(this);
             ImageView picture = new ImageView(this);
             picture.setScaleType(ImageView.ScaleType.FIT_XY);
-            cell.addView(picture, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER));
+            cell.addView(picture, new FrameLayout.LayoutParams(dp(44, 28), dp(44, 28), Gravity.CENTER));
             cell.setOnClickListener(v -> {
                 mark = kind;
                 refresh();
@@ -137,9 +156,9 @@ public class PersonalizeActivity extends Activity {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                     GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
             lp.width = 0;
-            lp.height = dp(96);
+            lp.height = dp(96, 52);
             boolean lastColumn = i % MARK_COLUMNS == MARK_COLUMNS - 1;
-            lp.setMargins(0, 0, lastColumn ? 0 : dp(12), dp(12));
+            lp.setMargins(0, 0, lastColumn ? 0 : dp(12, 6), dp(12, 6));
             grid.addView(cell, lp);
         }
         return grid;
@@ -151,8 +170,8 @@ public class PersonalizeActivity extends Activity {
 
         TextView cancel = button("Cancel", Color.WHITE, INK);
         cancel.setOnClickListener(v -> finish());
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(68), 1f);
-        cp.rightMargin = dp(16);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(68, 50), 1f);
+        cp.rightMargin = dp(16, 10);
         row.addView(cancel, cp);
 
         TextView save = button("Save", INK, Color.WHITE);
@@ -160,7 +179,7 @@ public class PersonalizeActivity extends Activity {
             prefs.save(nameField.getText().toString(), titleField.getText().toString(), mark);
             finish();
         });
-        row.addView(save, new LinearLayout.LayoutParams(0, dp(68), 2f));
+        row.addView(save, new LinearLayout.LayoutParams(0, dp(68, 50), 2f));
         return row;
     }
 
@@ -181,7 +200,7 @@ public class PersonalizeActivity extends Activity {
         f.setText(value);
         f.setHint(hint);
         f.setHintTextColor(0xFF9A9A9A);
-        f.setTextSize(26);
+        f.setTextSize(sp(26, 18));
         f.setTextColor(INK);
         f.setTypeface(fonts.mono);
         f.setBackground(null);
@@ -201,14 +220,14 @@ public class PersonalizeActivity extends Activity {
     }
 
     private TextView button(String label, int fill, int ink) {
-        TextView b = text(label, 19, fonts.monoMedium, ink);
+        TextView b = text(label, sp(19, 15), fonts.monoMedium, ink);
         b.setGravity(Gravity.CENTER);
         b.setBackground(outline(fill));
         return b;
     }
 
     private TextView label(String s) {
-        return text(s, 15, fonts.mono, GRAPHITE);
+        return text(s, sp(15, 12), fonts.mono, GRAPHITE);
     }
 
     private TextView text(String s, float sp, Typeface face, int color) {
@@ -243,6 +262,14 @@ public class PersonalizeActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, height);
         lp.topMargin = gap;
         return lp;
+    }
+
+    private int dp(float full, float small) {
+        return dp(compact ? small : full);
+    }
+
+    private float sp(float full, float small) {
+        return compact ? small : full;
     }
 
     private int dp(float v) {

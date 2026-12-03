@@ -57,12 +57,15 @@ public class HomeActivity extends Activity {
     static final int GRAPHITE = 0xFF4A4A4A;
 
     private static final int COLUMNS = 3;
+    private static final int COLUMNS_COMPACT = 2;
     private static final long TAB_REPEAT_MS = 1400;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private Fonts fonts;
     private Prefs prefs;
+    /** Phone-sized panel (Palma and friends): smaller type, tighter spacing, two app columns. */
+    private boolean compact;
 
     private GridLayout appGrid;
     private ScrollView scroll;
@@ -91,6 +94,7 @@ public class HomeActivity extends Activity {
 
         fonts = Fonts.get(this);
         prefs = new Prefs(this);
+        compact = Screen.isCompact(this);
         setContentView(buildUi());
     }
 
@@ -129,10 +133,10 @@ public class HomeActivity extends Activity {
     private View buildUi() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(58), dp(56), dp(58), 0);
+        page.setPadding(dp(58, 20), dp(56, 18), dp(58, 20), 0);
 
         page.addView(header());
-        page.addView(rule(), ruleParams(dp(3), dp(26), 0));
+        page.addView(rule(), ruleParams(dp(3, 2), dp(26, 14), 0));
 
         page.addView(row(
                 primary(Glyph.Kind.NOTEBOOK, "Notes", "notebooks, planner",
@@ -141,7 +145,7 @@ public class HomeActivity extends Activity {
                         () -> open(new Intent("com.onyx.action.LIBRARY"))),
                 primary(Glyph.Kind.PEN, "Quick note", "blank page, pen ready",
                         this::openBlankNote)),
-                widthMatch(dp(228)));
+                widthMatch(dp(228, 120)));
         page.addView(rule(), ruleParams(dp(1), 0, 0));
 
         page.addView(row(
@@ -149,11 +153,11 @@ public class HomeActivity extends Activity {
                 secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING")),
                 secondary(Glyph.Kind.GRID, "Boox home",
                         new Intent(HomeRouter.ACTION_MAIN_SCREEN).setComponent(HomeRouter.STOCK_MAIN))),
-                widthMatch(dp(84)));
-        page.addView(rule(), ruleParams(dp(3), 0, dp(18)));
+                widthMatch(dp(84, 52)));
+        page.addView(rule(), ruleParams(dp(3, 2), 0, dp(18, 8)));
 
         appGrid = new GridLayout(this);
-        appGrid.setColumnCount(COLUMNS);
+        appGrid.setColumnCount(compact ? COLUMNS_COMPACT : COLUMNS);
         scroll = new ScrollView(this);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setVerticalScrollBarEnabled(false);
@@ -161,14 +165,14 @@ public class HomeActivity extends Activity {
         page.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        page.addView(yearRow(), widthMatch(dp(64)));
+        page.addView(yearRow(), widthMatch(dp(64, 40)));
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.WHITE);
         root.addView(page, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        root.addView(statusLine(), widthMatch(dp(62)));
+        root.addView(statusLine(), widthMatch(dp(62, 46)));
         return root;
     }
 
@@ -179,11 +183,11 @@ public class HomeActivity extends Activity {
 
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
-        left.addView(clock("EEEE", "EEEE", 62, fonts.display, INK));
-        left.addView(clock("d MMMM yyyy", "d MMMM yyyy", 25, fonts.serif, GRAPHITE));
+        left.addView(clock("EEEE", "EEEE", sp(62, 34), fonts.display, INK));
+        left.addView(clock("d MMMM yyyy", "d MMMM yyyy", sp(25, 15), fonts.serif, GRAPHITE));
         box.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        box.addView(clock("h:mm a", "HH:mm", 34, fonts.serif, INK));
+        box.addView(clock("h:mm a", "HH:mm", sp(34, 22), fonts.serif, INK));
         return box;
     }
 
@@ -191,15 +195,20 @@ public class HomeActivity extends Activity {
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER_VERTICAL);
-        cell.addView(icon(new Glyph(kind, 1.35f, INK)), sized(dp(58), dp(58), 0, 0));
+        cell.addView(icon(new Glyph(kind, 1.35f, INK)), sized(dp(58, 30), dp(58, 30), 0, 0));
 
-        TextView t = text(title, 29, fonts.display, INK);
+        TextView t = text(title, sp(29, 17), fonts.display, INK);
+        t.setSingleLine(true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tp.topMargin = dp(18);
-        tp.bottomMargin = dp(5);
+        tp.topMargin = dp(18, 10);
+        tp.bottomMargin = dp(5, 3);
         cell.addView(t, tp);
-        cell.addView(text(sub, 15, fonts.mono, GRAPHITE));
+        TextView s = text(sub, sp(15, 11), fonts.mono, GRAPHITE);
+        s.setMaxLines(2);
+        s.setEllipsize(TextUtils.TruncateAt.END);
+        if (compact) s.setPadding(0, 0, dp(6), 0);
+        cell.addView(s);
 
         cell.setOnClickListener(v -> action.run());
         return cell;
@@ -209,8 +218,10 @@ public class HomeActivity extends Activity {
         LinearLayout cell = new LinearLayout(this);
         cell.setOrientation(LinearLayout.HORIZONTAL);
         cell.setGravity(Gravity.CENTER_VERTICAL);
-        cell.addView(icon(new Glyph(kind, 1.7f, INK)), sized(dp(30), dp(30), 0, dp(16)));
-        cell.addView(text(title, 20, fonts.monoMedium, INK));
+        cell.addView(icon(new Glyph(kind, 1.7f, INK)), sized(dp(30, 20), dp(30, 20), 0, dp(16, 8)));
+        TextView t = text(title, sp(20, 13), fonts.monoMedium, INK);
+        t.setSingleLine(true);
+        cell.addView(t);
         cell.setOnClickListener(v -> open(intent));
         return cell;
     }
@@ -230,17 +241,17 @@ public class HomeActivity extends Activity {
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
 
-        yearText = text("", 16, fonts.monoBold, INK);
+        yearText = text("", sp(16, 12), fonts.monoBold, INK);
         box.addView(yearText);
 
         yearBar = new View(this);
-        yearBar.setBackground(new YearBar(INK, GRAPHITE, dp(9), dp(1.25f), dp(3)));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(20), 1f);
-        bp.leftMargin = dp(20);
-        bp.rightMargin = dp(20);
+        yearBar.setBackground(new YearBar(INK, GRAPHITE, dp(9, 6), dp(1.25f, 1f), dp(3, 2)));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(20, 14), 1f);
+        bp.leftMargin = dp(20, 10);
+        bp.rightMargin = dp(20, 10);
         box.addView(yearBar, bp);
 
-        dayText = text("", 16, fonts.mono, GRAPHITE);
+        dayText = text("", sp(16, 12), fonts.mono, GRAPHITE);
         box.addView(dayText);
         return box;
     }
@@ -251,18 +262,18 @@ public class HomeActivity extends Activity {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackgroundColor(INK);
-        bar.setPadding(dp(58), 0, dp(58), 0);
+        bar.setPadding(dp(58, 20), 0, dp(58, 20), 0);
 
         owner = new OwnerLine(this);
         bar.addView(owner, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
 
-        uptimeText = text("", 17, fonts.mono, Color.WHITE);
+        uptimeText = text("", sp(17, 12), fonts.mono, Color.WHITE);
         bar.addView(uptimeText);
         wifiIcon = icon(new Glyph(Glyph.Kind.WIFI, 2f, Color.WHITE));
-        bar.addView(wifiIcon, sized(dp(22), dp(22), dp(24), 0));
+        bar.addView(wifiIcon, sized(dp(22, 15), dp(22, 15), dp(24, 12), 0));
         batteryGlyph = new Glyph(Glyph.Kind.BATTERY, 1.8f, Color.WHITE);
-        bar.addView(icon(batteryGlyph), sized(dp(27), dp(27), dp(22), dp(9)));
-        batteryText = text("", 17, fonts.mono, Color.WHITE);
+        bar.addView(icon(batteryGlyph), sized(dp(27, 19), dp(27, 19), dp(22, 10), dp(9, 5)));
+        batteryText = text("", sp(17, 12), fonts.mono, Color.WHITE);
         bar.addView(batteryText);
 
         bar.setOnLongClickListener(v -> {
@@ -306,12 +317,12 @@ public class HomeActivity extends Activity {
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.HORIZONTAL);
             cell.setGravity(Gravity.CENTER_VERTICAL);
-            cell.setPadding(0, 0, dp(10), 0);
+            cell.setPadding(0, 0, dp(10, 8), 0);
 
             String initial = app.label.isEmpty() ? "?" : app.label.substring(0, 1).toUpperCase();
             cell.addView(icon(new Monogram(initial, fonts.monoBold, dp(1.25f))),
-                    sized(dp(32), dp(32), 0, dp(14)));
-            TextView name = text(app.label, 18, fonts.mono, INK);
+                    sized(dp(32, 24), dp(32, 24), 0, dp(14, 10)));
+            TextView name = text(app.label, sp(18, 14), fonts.mono, INK);
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
             cell.addView(name);
@@ -329,7 +340,7 @@ public class HomeActivity extends Activity {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                     GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
             lp.width = 0;
-            lp.height = dp(62);
+            lp.height = dp(62, 46);
             appGrid.addView(cell, lp);
         }
     }
@@ -491,6 +502,15 @@ public class HomeActivity extends Activity {
         lp.leftMargin = left;
         lp.rightMargin = right;
         return lp;
+    }
+
+    /** Full size on the 10" tablets, the second value on phone-sized panels. */
+    private int dp(float full, float small) {
+        return dp(compact ? small : full);
+    }
+
+    private float sp(float full, float small) {
+        return compact ? small : full;
     }
 
     private int dp(float v) {

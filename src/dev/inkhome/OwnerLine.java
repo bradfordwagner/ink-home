@@ -15,25 +15,27 @@ import android.widget.TextView;
 final class OwnerLine extends LinearLayout {
 
     private final Fonts fonts;
+    private final boolean compact;
     private final ImageView mark, chevron;
     private final TextView name, title;
 
     OwnerLine(Context context) {
         super(context);
         fonts = Fonts.get(context);
+        compact = Screen.isCompact(context);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
 
         mark = image();
-        addView(mark, box(26, 0, 14));
+        addView(mark, compact ? box(18, 0, 8) : box(26, 0, 14));
         name = label();
-        addView(name);
+        addView(name, shrinkable());
         chevron = image();
         chevron.setImageDrawable(new Glyph(Glyph.Kind.CHEVRON, 1.5f, Color.WHITE));
-        addView(chevron, box(20, 12, 12));
+        addView(chevron, compact ? box(13, 6, 6) : box(20, 12, 12));
         title = label();
         title.setTypeface(fonts.mono);
-        addView(title);
+        addView(title, shrinkable());
     }
 
     /** whenEmpty is shown in place of the name if there is nothing to show. */
@@ -51,11 +53,19 @@ final class OwnerLine extends LinearLayout {
 
     private TextView label() {
         TextView t = new TextView(getContext());
-        t.setTextSize(19);
+        t.setTextSize(compact ? 13 : 19);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setTextColor(Color.WHITE);
         t.setSingleLine(true);
         t.setIncludeFontPadding(false);
         return t;
+    }
+
+    /** Takes its natural width but gives way, with an ellipsis, when the line is full. */
+    private LayoutParams shrinkable() {
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        lp.weight = 0;
+        return lp;
     }
 
     private ImageView image() {
