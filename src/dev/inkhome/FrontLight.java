@@ -32,13 +32,29 @@ final class FrontLight {
 
     private FrontLight() { }
 
-    /** Boox's own record of whether the light is on. */
-    private static final String STATE = "ctm_brightness_state_key";
+    /** Boox's own record of whether the light is on, and how bright. */
+    private static final String STATE = "ctm_brightness_state_key", LEVEL = "screen_ctm_brightness";
+    /** What the last settings write did, for the report. */
+    static String lastWrite = "not tried";
     /** What the controller calls answered, for the report. */
     static String lastController = "not tried";
 
     static Result toggle(Context c) {
         if (!Settings.System.canWrite(c)) return Result.NEEDS_PERMISSION;
+        // Palma 3 (Android 16): the controller's methods are hidden from apps,
+        // but the light's on/off state is a system setting. Flip that.
+        try {
+            int on = Settings.System.getInt(c.getContentResolver(), STATE, -1);
+            if (on >= 0) {
+                boolean ok = Settings.System.putInt(c.getContentResolver(), STATE, on == 0 ? 1 : 0);
+                lastWrite = "state " + on + " -> " + (on == 0 ? 1 : 0) + ", put returned " + ok;
+                if (ok) return Result.TOGGLED;
+            } else {
+                lastWrite = "no " + STATE;
+            }
+        } catch (Throwable e) {
+            lastWrite = "write refused: " + e;
+        }
         try {
             unhide();
             Class<?> dc = Class.forName(CONTROLLER);
@@ -53,17 +69,8 @@ final class FrontLight {
             boolean anyOn = false;
             for (int t : types) anyOn |= callInt(dc, "isLightOn", t);
             String flip = anyOn ? "closeFrontLight" : "openFrontLight";
-            // The Context versions do what the control centre's light button
-            // does: switch the light and update Boox's record of it, so the
-            // slider and toggle stay in step. The per-type versions only
-            // switch the hardware; they're the fallback.
-            String full = raw(dc, flip, new Class<?>[]{Context.class}, c);
-            if ("true".equals(full)) {
-                lastController = flip + "(Context) true, on was " + anyOn;
-                return Result.TOGGLED;
-            }
             boolean ok = false;
-            StringBuilder said = new StringBuilder(flip + "(Context) " + full + "; ");
+            StringBuilder said = new StringBuilder();
             for (int t : types) {
                 // one call per type: the answer goes in the report and decides ok
                 String r = raw(dc, flip, new Class<?>[]{int.class}, t);
@@ -74,16 +81,6 @@ final class FrontLight {
             return ok ? Result.TOGGLED : Result.UNSUPPORTED;
         } catch (Throwable e) {
             return Result.UNSUPPORTED;
-        }
-    }
-
-    /** Boox's record of the light, as its control centre sees it: "on", "off" or "?". */
-    static String recordedState(Context c) {
-        try {
-            int v = Settings.System.getInt(c.getContentResolver(), STATE, -1);
-            return v == 1 ? "on" : v == 0 ? "off" : "?";
-        } catch (Throwable e) {
-            return "?";
         }
     }
 
@@ -133,6 +130,7 @@ final class FrontLight {
                 .append(" / ").append(android.os.Build.HARDWARE)
                 .append(" / sdk ").append(android.os.Build.VERSION.SDK_INT).append('\n');
         out.append("write settings: ").append(Settings.System.canWrite(c)).append('\n');
+        out.append("settings write: ").append(lastWrite).append('\n');
         out.append("controller calls: ").append(lastController).append('\n');
         Class<?> dc;
         try {

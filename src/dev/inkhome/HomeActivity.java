@@ -171,12 +171,7 @@ public class HomeActivity extends Activity {
             case KeyActions.SMALLER: resize(-1); break;
             case KeyActions.LIGHT: {
                 FrontLight.Result r = FrontLight.toggle(this);
-                if (r == FrontLight.Result.TOGGLED) {
-                    // for checking: what Boox's control centre now thinks
-                    scroll.postDelayed(() -> Toast.makeText(this,
-                            "Light switched \u00B7 Boox shows " + FrontLight.recordedState(this),
-                            Toast.LENGTH_SHORT).show(), 600);
-                } else if (r == FrontLight.Result.NEEDS_PERMISSION) {
+                if (r == FrontLight.Result.NEEDS_PERMISSION) {
                     Toast.makeText(this, "Allow Ink Home to modify system settings, then press again",
                             Toast.LENGTH_LONG).show();
                     open(FrontLight.permissionScreen(this));
