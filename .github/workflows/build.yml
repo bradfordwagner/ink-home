@@ -49,6 +49,7 @@ jobs:
           else
             echo "::warning::INKHOME_KEYSTORE_B64 not set; signing with a throwaway key"
           fi
+      - run: sh tools/fetch-libs.sh
       - run: BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" PLATFORM="$ANDROID_HOME/platforms/android-35" sh ./build.sh
       # Uploaded as the bare APK, not a zip: one tap in the browser installs it.
       # With archive: false the artifact takes the file's name.

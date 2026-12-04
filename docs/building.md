@@ -64,3 +64,14 @@ src/dev/inkhome/
   Monogram, YearBar  app initials, the year bar
   Fonts, Prefs       typefaces, saved choices
 ```
+
+## The bundled library
+
+Builds bundle one library, [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache-2.0). It's only used by the front light key, to reach the Boox light controller that newer Android hides from apps. Fetch it before building:
+
+```sh
+sh tools/fetch-libs.sh   # downloads it from Maven Central into libs/, checking its SHA-1
+./build.sh
+```
+
+Without it the app still builds and runs; the front light key falls back to Boox's brightness panel.

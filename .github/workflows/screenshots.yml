@@ -27,6 +27,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35" >/dev/null
+      - run: sh tools/fetch-libs.sh
       - run: BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0" PLATFORM="$ANDROID_HOME/platforms/android-35" sh ./build.sh
       - name: enable KVM
         run: |

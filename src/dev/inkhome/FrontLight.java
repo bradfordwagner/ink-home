@@ -36,6 +36,8 @@ final class FrontLight {
     private static final String STATE = "ctm_brightness_state_key", LEVEL = "screen_ctm_brightness";
     /** What the last settings write did, for the report. */
     static String lastWrite = "not tried";
+    /** What the controller calls answered, for the report. */
+    static String lastController = "not tried";
 
     static Result toggle(Context c) {
         if (!Settings.System.canWrite(c)) return Result.NEEDS_PERMISSION;
@@ -54,6 +56,7 @@ final class FrontLight {
             lastWrite = "write refused: " + e;
         }
         try {
+            unhide();
             Class<?> dc = Class.forName(CONTROLLER);
             int[] types;
             if (call(dc, "hasCTMBrightness", c)) {
@@ -67,11 +70,41 @@ final class FrontLight {
             for (int t : types) anyOn |= callInt(dc, "isLightOn", t);
             String flip = anyOn ? "closeFrontLight" : "openFrontLight";
             boolean ok = false;
-            for (int t : types) ok |= callInt(dc, flip, t);
+            StringBuilder said = new StringBuilder();
+            for (int t : types) {
+                // one call per type: the answer goes in the report and decides ok
+                String r = raw(dc, flip, new Class<?>[]{int.class}, t);
+                said.append(flip).append('(').append(t).append(") ").append(r).append("; ");
+                ok |= "true".equals(r);
+            }
+            lastController = "types " + java.util.Arrays.toString(types) + ", on " + anyOn + ": " + said;
             return ok ? Result.TOGGLED : Result.UNSUPPORTED;
         } catch (Throwable e) {
             return Result.UNSUPPORTED;
         }
+    }
+
+    private static String unhidden;
+
+    /**
+     * Android 9+ hides internal system functions from apps, the Boox light
+     * controller's included. HiddenApiBypass (bundled, see tools/fetch-libs.sh)
+     * lifts that for this app. Called by name so the code still builds and
+     * runs without it; then the light just falls back to the panel.
+     */
+    static String unhide() {
+        if (unhidden != null) return unhidden;
+        try {
+            Class<?> bypass = Class.forName("org.lsposed.hiddenapibypass.HiddenApiBypass");
+            Object r = bypass.getMethod("addHiddenApiExemptions", String[].class)
+                    .invoke(null, (Object) new String[]{"L"});
+            unhidden = "bypass " + r;
+        } catch (ClassNotFoundException e) {
+            unhidden = "bypass not bundled";
+        } catch (Throwable e) {
+            unhidden = "bypass failed: " + (e.getCause() != null ? e.getCause() : e);
+        }
+        return unhidden;
     }
 
     /** Android's screen for granting "modify system settings" to Ink Home. */
@@ -98,6 +131,7 @@ final class FrontLight {
                 .append(" / sdk ").append(android.os.Build.VERSION.SDK_INT).append('\n');
         out.append("write settings: ").append(Settings.System.canWrite(c)).append('\n');
         out.append("settings write: ").append(lastWrite).append('\n');
+        out.append("controller calls: ").append(lastController).append('\n');
         Class<?> dc;
         try {
             dc = Class.forName(CONTROLLER);
@@ -112,7 +146,7 @@ final class FrontLight {
         } catch (Throwable e) {
             out.append("counting failed: ").append(e.getClass().getSimpleName()).append('\n');
         }
-        out.append("lift hidden-api: ").append(liftHiddenApi()).append('\n');
+        out.append("lift hidden-api: ").append(unhide()).append('\n');
         try {
             out.append("after: public ").append(dc.getMethods().length)
                     .append(", declared ").append(dc.getDeclaredMethods().length).append('\n');
