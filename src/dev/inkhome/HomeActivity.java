@@ -167,7 +167,19 @@ public class HomeActivity extends Activity {
         switch (action) {
             case KeyActions.BIGGER: resize(1); break;
             case KeyActions.SMALLER: resize(-1); break;
-            case KeyActions.LIGHT: KeyActions.toggleLight(this); break;
+            case KeyActions.LIGHT: {
+                FrontLight.Result r = FrontLight.toggle(this);
+                if (r == FrontLight.Result.NEEDS_PERMISSION) {
+                    Toast.makeText(this, "Allow Ink Home to modify system settings, then press again",
+                            Toast.LENGTH_LONG).show();
+                    open(FrontLight.permissionScreen(this));
+                } else if (r == FrontLight.Result.UNSUPPORTED) {
+                    Toast.makeText(this, "Couldn't switch the light here; opening brightness",
+                            Toast.LENGTH_SHORT).show();
+                    FrontLight.showPanel(this);
+                }
+                break;
+            }
             case KeyActions.BRIGHTNESS: KeyActions.brightnessPanel(this); break;
             case KeyActions.REFRESH: CleanRefresh.run(this); break;
             case KeyActions.FIND: openFind(); break;

@@ -79,15 +79,6 @@ final class KeyActions {
 
     // ---- the actions that talk to the firmware
 
-    /**
-     * Boox firmware takes key events sent as a broadcast; 136 is its
-     * "toggle front light" key. Undocumented, and a firmware update could
-     * change it, so "brightness panel" is there as a fallback.
-     */
-    static void toggleLight(Context c) {
-        c.sendBroadcast(new Intent("onyx.android.intent.send.key.event").putExtra("key_code", 136));
-    }
-
     static void brightnessPanel(Context c) {
         c.sendBroadcast(new Intent("action.show.brightness.dialog"));
     }

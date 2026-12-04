@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="dev.inkhome"
     android:versionCode="5"
     android:versionName="1.4.0">
@@ -10,6 +11,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- only to fetch a Kindle book's cover and title once, when it's added -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- the Boox front light keeps its state in system settings; granted by
+         the user in Settings, only needed for the front light key action -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Android 11+ hides other apps' launcher entries unless we ask -->
     <queries>

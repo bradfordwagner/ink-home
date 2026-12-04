@@ -52,6 +52,9 @@
 - Clean refresh: coming back home from another app flashes the screen black
   for a moment, which clears e-ink ghosting. On by default; switch it off in
   personalize.
+- Front light on/off now drives the light through the Boox firmware's own
+  light controller, the way Boox's SDK does. The first press asks you to let
+  Ink Home modify system settings, which the light needs.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
