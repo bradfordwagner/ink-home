@@ -42,7 +42,8 @@
 - Personalize is down to how things look: app icons or letters, and size.
 - "find" above the apps: type to filter every app as you go. Matching is
   fuzzy: the letters just have to appear in order, so "kdl" finds Kindle.
-  The best match is framed, and Enter opens it.
+  The best match is framed, and Enter opens it. While finding, the reading
+  row steps aside so the results sit above the keyboard.
 - Section options are tucked away: tap "reading" for add, reorder and remove, tap
   "favorites" for find, edit and all apps. Tap the title again, or press
   Home, to tuck them away.

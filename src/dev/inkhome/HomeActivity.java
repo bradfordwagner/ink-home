@@ -83,6 +83,8 @@ public class HomeActivity extends Activity {
     private String query;
     /** App list loaded once when find opens, so typing doesn't re-scan. */
     private List<Apps.App> findApps;
+    /** Reading row and bottom tiles: tucked away so find's results sit above the keyboard. */
+    private final List<View> hideWhileFinding = new ArrayList<>();
 
     private final BroadcastReceiver ticker = new BroadcastReceiver() {
         @Override
@@ -344,11 +346,16 @@ public class HomeActivity extends Activity {
         // reading row, then the apps, scrolling together
         LinearLayout lists = new LinearLayout(this);
         lists.setOrientation(LinearLayout.VERTICAL);
-        lists.addView(readingHeader(), widthMatch(dp(36, 30)));
+        View rh = readingHeader();
+        lists.addView(rh, widthMatch(dp(36, 30)));
+        hideWhileFinding.add(rh);
         bookGrid = new GridLayout(this);
         bookGrid.setColumnCount(compact ? 2 : 4);
         lists.addView(bookGrid, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
-        lists.addView(rule(), ruleParams(dp(1), dp(14, 10), dp(8, 4)));
+        hideWhileFinding.add(bookGrid);
+        View readingRule = rule();
+        lists.addView(readingRule, ruleParams(dp(1), dp(14, 10), dp(8, 4)));
+        hideWhileFinding.add(readingRule);
         lists.addView(listHeader(), widthMatch(dp(36, 30)));
         lists.addView(searchRow(), widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -357,6 +364,7 @@ public class HomeActivity extends Activity {
         lists.addView(appGrid, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // Files, Library and Settings: used less often, so last. Scroll down.
+        int bottomFrom = lists.getChildCount();
         lists.addView(rule(), ruleParams(dp(3, 2), dp(24, 14), 0));
         lists.addView(row(
                 secondary(Glyph.Kind.FOLDER, "Files", new Intent("com.onyx.action.STORAGE")),
@@ -364,6 +372,7 @@ public class HomeActivity extends Activity {
                 secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING"))),
                 widthMatch(dp(84, 52)));
         lists.addView(rule(), ruleParams(dp(1), 0, dp(12, 8)));
+        for (int i = bottomFrom; i < lists.getChildCount(); i++) hideWhileFinding.add(lists.getChildAt(i));
         scroll = new ScrollView(this);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setVerticalScrollBarEnabled(false);
@@ -494,6 +503,8 @@ public class HomeActivity extends Activity {
         query = "";
         searchField.setText("");
         searchRow.setVisibility(View.VISIBLE);
+        for (View v : hideWhileFinding) v.setVisibility(View.GONE);
+        scroll.scrollTo(0, 0);
         searchField.requestFocus();
         keyboard(true);
         loadApps();
@@ -506,6 +517,7 @@ public class HomeActivity extends Activity {
         keyboard(false);
         searchField.clearFocus();
         searchRow.setVisibility(View.GONE);
+        for (View v : hideWhileFinding) v.setVisibility(View.VISIBLE);
         loadApps();
     }
 
