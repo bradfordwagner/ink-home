@@ -81,6 +81,8 @@ public class HomeActivity extends Activity {
     private TextView findLink;
     /** What's typed in find, or null when find is closed. */
     private String query;
+    /** App list loaded once when find opens, so typing doesn't re-scan. */
+    private List<Apps.App> findApps;
 
     private final BroadcastReceiver ticker = new BroadcastReceiver() {
         @Override
@@ -427,7 +429,10 @@ public class HomeActivity extends Activity {
         searchField.setTextSize(sp(20, 15));
         searchField.setTypeface(fonts.mono);
         searchField.setSingleLine(true);
+        // visible-password input skips the keyboard's word guessing, so each
+        // letter reaches the field (and the list) the moment it's typed
         searchField.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         searchField.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
         android.graphics.drawable.GradientDrawable line = new android.graphics.drawable.GradientDrawable();
@@ -461,6 +466,7 @@ public class HomeActivity extends Activity {
     }
 
     private void openFind() {
+        findApps = Apps.load(this);
         query = "";
         searchField.setText("");
         searchRow.setVisibility(View.VISIBLE);
@@ -472,6 +478,7 @@ public class HomeActivity extends Activity {
     private void closeFind() {
         if (query == null) return;
         query = null;
+        findApps = null;
         keyboard(false);
         searchField.clearFocus();
         searchRow.setVisibility(View.GONE);
@@ -487,21 +494,58 @@ public class HomeActivity extends Activity {
     }
 
     /**
-     * Matching apps, best first: names that start with the query, then names
-     * with a word that does, then names that contain it anywhere.
+     * Fuzzy matching, best first. Every typed letter has to appear in the name,
+     * in order, but not next to each other: "kdl" finds Kindle, "gm" finds
+     * Gmail and Google Maps. Scores favour letters at the start of the name or
+     * of a word, and runs of letters together, so the obvious app comes first.
      */
-    private static List<Apps.App> matches(List<Apps.App> apps, String q) {
-        String needle = q.toLowerCase(Locale.ROOT);
-        List<Apps.App> starts = new ArrayList<>(), words = new ArrayList<>(), inside = new ArrayList<>();
+    static List<Apps.App> matches(List<Apps.App> apps, String q) {
+        String needle = q.toLowerCase(Locale.ROOT).replace(" ", "");
+        List<Apps.App> hits = new ArrayList<>();
+        final java.util.Map<Apps.App, Integer> scores = new java.util.HashMap<>();
         for (Apps.App a : apps) {
-            String name = a.label.toLowerCase(Locale.ROOT);
-            if (name.startsWith(needle)) starts.add(a);
-            else if (name.contains(" " + needle)) words.add(a);
-            else if (name.contains(needle)) inside.add(a);
+            int sc = fuzzyScore(a.label.toLowerCase(Locale.ROOT), needle);
+            if (sc > Integer.MIN_VALUE) {
+                hits.add(a);
+                scores.put(a, sc);
+            }
         }
-        starts.addAll(words);
-        starts.addAll(inside);
-        return starts;
+        // highest score first; ties stay alphabetical (the list arrives sorted)
+        hits.sort((x, y) -> Integer.compare(scores.get(y), scores.get(x)));
+        return hits;
+    }
+
+    /** MIN_VALUE when not every letter is there in order. */
+    private static int fuzzyScore(String name, String needle) {
+        if (needle.isEmpty()) return 0;
+        int score = 0, at = 0, run = 0, first = -1;
+        for (int n = 0; n < needle.length(); n++) {
+            char ch = needle.charAt(n);
+            int found = -1;
+            for (int i = at; i < name.length(); i++) {
+                if (name.charAt(i) == ch) {
+                    found = i;
+                    break;
+                }
+            }
+            if (found < 0) return Integer.MIN_VALUE;
+            if (first < 0) first = found;
+            boolean wordStart = found == 0 || !Character.isLetterOrDigit(name.charAt(found - 1));
+            if (wordStart) score += 30;
+            if (n > 0 && found == at) {
+                run++;
+                score += 15 * run; // letters together count for more and more
+            } else {
+                run = 0;
+                score -= Math.min(found - at, 10); // small cost for each skipped letter
+            }
+            at = found + 1;
+        }
+        if (first == 0) score += 50;   // starts the name
+        if (name.startsWith(needle)) score += 60; // typed exactly as the name begins
+        score -= first;                // the earlier the better
+        score -= name.length() / 4;    // shorter names edge ahead
+        return score;
     }
 
     /** "favorites" on the left, a switch to the other list on the right. */
@@ -872,7 +916,7 @@ public class HomeActivity extends Activity {
     // ---- apps
 
     private void loadApps() {
-        List<Apps.App> apps = Apps.load(this);
+        List<Apps.App> apps = query != null && findApps != null ? findApps : Apps.load(this);
         List<String> order = prefs.favorites();
         Set<String> pins = new HashSet<>(order);
         List<Apps.App> pinned = Apps.favorites(apps, order);

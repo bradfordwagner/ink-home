@@ -118,6 +118,8 @@ final class Books {
      * at least open Kindle. Files: hand them to whatever reads that type.
      */
     static void open(Context c, Book b) {
+        // remembered for the volume-key "open current book" action
+        store(c).edit().putString("lastBook", b.target).apply();
         if (b.isKindle()) {
             Intent book = new Intent(Intent.ACTION_VIEW,
                     Uri.parse("kindle://book?action=open&asin=" + b.target))
@@ -148,5 +150,14 @@ final class Books {
 
     private static SharedPreferences store(Context c) {
         return c.getSharedPreferences("inkhome", Context.MODE_PRIVATE);
+    }
+
+    /** The book last opened from Ink Home, or the first on the row if none is known. */
+    static Book current(Context c) {
+        List<Book> books = load(c);
+        if (books.isEmpty()) return null;
+        String last = store(c).getString("lastBook", null);
+        for (Book b : books) if (b.target.equals(last)) return b;
+        return books.get(0);
     }
 }

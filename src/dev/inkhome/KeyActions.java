@@ -4,7 +4,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 
-import java.util.List;
 
 /**
  * What the volume keys do on the home screen. Each key has a press and a hold,
@@ -56,7 +55,7 @@ final class KeyActions {
             case BIGGER: return "bigger";
             case SMALLER: return "smaller";
             case REFRESH: return "clean refresh";
-            case BOOK: return "open current book";
+            case BOOK: return "open last book";
             case FIND: return "find";
             case SCROLL_DOWN: return "scroll down";
             case SCROLL_UP: return "scroll up";
@@ -93,8 +92,8 @@ final class KeyActions {
         c.sendBroadcast(new Intent("action.show.brightness.dialog"));
     }
 
+    /** The book you last opened from Ink Home. */
     static Books.Book currentBook(Context c) {
-        List<Books.Book> books = Books.load(c);
-        return books.isEmpty() ? null : books.get(0);
+        return Books.current(c);
     }
 }

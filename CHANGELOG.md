@@ -31,7 +31,7 @@
   Boox home and the year bar are gone.
 - Volume keys are yours to set, on the home screen: a press and a hold for
   each key. Choose from front light on/off, Boox's brightness panel, bigger,
-  smaller, clean refresh, open the current book, open any app, find, scroll
+  smaller, clean refresh, open the book you last opened, open any app, find, scroll
   down or up, plain volume, or nothing. Out of the box up and down still make
   everything bigger and smaller (70% to 150%); the size sticks, and personalize
   has − and + too. Inside other apps the keys stay volume.
@@ -40,8 +40,9 @@
 - The black status line at the bottom is gone, with the name, Wi-Fi mark and
   uptime. Battery sits under the time. Hold the date and time to personalize.
 - Personalize is down to how things look: app icons or letters, and size.
-- "find" above the apps: type to filter every app. Names starting with what
-  you typed come first; the top match is framed, and Enter opens it.
+- "find" above the apps: type to filter every app as you go. Matching is
+  fuzzy: the letters just have to appear in order, so "kdl" finds Kindle.
+  The best match is framed, and Enter opens it.
 - Section options are tucked away: tap "reading" for add, reorder and remove, tap
   "favorites" for find, edit and all apps. Tap the title again, or press
   Home, to tuck them away.
