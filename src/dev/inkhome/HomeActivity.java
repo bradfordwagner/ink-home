@@ -398,23 +398,21 @@ public class HomeActivity extends Activity {
         left.setOrientation(LinearLayout.VERTICAL);
         left.addView(clock("EEEE", "EEEE", sp(62, 30), fonts.display, INK));
         left.addView(clock("d MMMM yyyy", "d MMMM yyyy", sp(25, 15), fonts.serif, GRAPHITE));
-        box.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(left, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // time, with the battery tucked underneath
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
         right.setGravity(Gravity.END);
+        // The time column takes all the room right of the day name and the
+        // time sits right-aligned in it, so a longer time ("10:12 AM") never
+        // has to resize anything to fit.
         TextClock time = clock("h:mm a", "HH:mm", sp(34, 22), fonts.serif, INK);
-        // Sized once for the widest time it can show, so going from 9:59 to
-        // 10:00 never needs a resize (which e-ink can leave half-drawn).
         time.setSingleLine(true);
         time.setGravity(Gravity.END);
-        float widest = 0;
-        for (String sample : new String[]{"12:59 PM", "12:59 AM", "23:59", "10:00"}) {
-            widest = Math.max(widest, time.getPaint().measureText(sample));
-        }
-        time.setMinWidth((int) Math.ceil(widest) + time.getPaddingLeft() + time.getPaddingRight());
-        right.addView(time);
+        right.addView(time, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         LinearLayout batt = new LinearLayout(this);
         batt.setOrientation(LinearLayout.HORIZONTAL);
         batt.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
@@ -426,7 +424,9 @@ public class HomeActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         bp.topMargin = dp(6, 4);
         right.addView(batt, bp);
-        box.addView(right);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        rp.leftMargin = dp(12, 8);
+        box.addView(right, rp);
 
         // hold the date and time to personalize
         box.setOnLongClickListener(v -> {

@@ -59,8 +59,8 @@
   Apache-2.0) to reach it. The first press asks you to let Ink Home modify
   system settings. If the light still won't switch, a report shows what the
   firmware answered, with a button for Boox's brightness panel.
-- The time no longer gets cut off when it gains a digit (9:59 to 10:00): its
-  space is sized for the widest time up front.
+- The time no longer gets cut off when it gets longer (9:59 AM to 10:12 AM):
+  it now has all the room right of the day name.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
