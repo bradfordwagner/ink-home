@@ -86,6 +86,20 @@ final class FrontLight {
             out.append("controller: ").append(e.getClass().getSimpleName()).append('\n');
             return out.toString();
         }
+        try {
+            out.append("public methods ").append(dc.getMethods().length)
+                    .append(", declared ").append(dc.getDeclaredMethods().length).append('\n');
+        } catch (Throwable e) {
+            out.append("counting failed: ").append(e.getClass().getSimpleName()).append('\n');
+        }
+        out.append("lift hidden-api: ").append(liftHiddenApi()).append('\n');
+        try {
+            out.append("after: public ").append(dc.getMethods().length)
+                    .append(", declared ").append(dc.getDeclaredMethods().length).append('\n');
+        } catch (Throwable e) {
+            out.append("after: ").append(e.getClass().getSimpleName()).append('\n');
+        }
+        out.append(lightSettings(c));
         out.append("methods:\n");
         try {
             java.util.List<String> sigs = new java.util.ArrayList<>();
@@ -107,6 +121,52 @@ final class FrontLight {
         for (int t : new int[]{1, 2, 3, 4, 5, 7}) {
             out.append("isLightOn(").append(t).append(") ")
                     .append(raw(dc, "isLightOn", new Class<?>[]{int.class}, t)).append('\n');
+        }
+        return out.toString();
+    }
+
+    /**
+     * The usual way to lift Android's hidden-API filter for this app: reach
+     * VMRuntime.setHiddenApiExemptions through reflection on reflection.
+     * Newer Android versions refuse it; the report says which.
+     */
+    static String liftHiddenApi() {
+        try {
+            Method forName = Class.class.getDeclaredMethod("forName", String.class);
+            Method getDeclared = Class.class.getDeclaredMethod("getDeclaredMethod", String.class, Class[].class);
+            Class<?> vmRuntime = (Class<?>) forName.invoke(null, "dalvik.system.VMRuntime");
+            Method getRuntime = (Method) getDeclared.invoke(vmRuntime, "getRuntime", null);
+            Method exempt = (Method) getDeclared.invoke(vmRuntime, "setHiddenApiExemptions",
+                    new Object[]{new Class<?>[]{String[].class}});
+            Object runtime = getRuntime.invoke(null);
+            exempt.invoke(runtime, new Object[]{new String[]{"L"}});
+            return "done";
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            return "refused: " + e.getCause();
+        } catch (Throwable e) {
+            return "refused: " + e.getClass().getSimpleName();
+        }
+    }
+
+    /** System settings whose names mention light, brightness or ctm. */
+    private static String lightSettings(Context c) {
+        StringBuilder out = new StringBuilder("settings:\n");
+        try (android.database.Cursor cur = c.getContentResolver().query(
+                Settings.System.CONTENT_URI, new String[]{"name", "value"}, null, null, null)) {
+            if (cur == null) return out.append(" (no access)\n").toString();
+            int n = 0;
+            while (cur.moveToNext()) {
+                String name = cur.getString(0);
+                if (name == null) continue;
+                String l = name.toLowerCase(java.util.Locale.ROOT);
+                if (l.contains("light") || l.contains("bright") || l.contains("ctm")) {
+                    out.append(' ').append(name).append('=').append(cur.getString(1)).append('\n');
+                    n++;
+                }
+            }
+            if (n == 0) out.append(" (none matching)\n");
+        } catch (Throwable e) {
+            out.append(" read failed: ").append(e.getClass().getSimpleName()).append('\n');
         }
         return out.toString();
     }
