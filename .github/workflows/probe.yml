@@ -9,19 +9,13 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - run: |
-          set -x
           B=http://repo.boox.com/repository/maven-public/com/onyx/android/sdk
           mkdir w && cd w
-          curl -sSfL -o dev.pom $B/onyxsdk-device/1.2.32/onyxsdk-device-1.2.32.pom || curl -sSfL -o dev.pom https://repo.boox.com/repository/maven-public/com/onyx/android/sdk/onyxsdk-device/1.2.32/onyxsdk-device-1.2.32.pom
-          cat dev.pom
           curl -sSfL -o dev.aar $B/onyxsdk-device/1.2.32/onyxsdk-device-1.2.32.aar
           unzip -q -o dev.aar classes.jar && mv classes.jar dev.jar
-          unzip -l dev.jar | grep -i -E "bright|light|Device\.class|BaseDevice" | head -80
           mkdir x && cd x && unzip -q ../dev.jar && cd ..
-          for c in $(cd x && find . -name '*.class' | grep -i -E 'brightness/(BrightnessController|BaseBrightnessProvider|CTMBrightnessProvider|.*Ctm.*|.*CTM.*)\.class' | sed 's|^\./||; s|\.class$||'); do echo "=== $c"; javap -c -p -cp dev.jar "${c//\//.}" | head -250; done
-      - run: |
-          cd w
-          for c in $(cd x && find . -name '*.class' | grep -i -E 'brightness/.*\.class' | sed 's|^\./||; s|\.class$||'); do echo "=== $c"; javap -p -cp dev.jar "${c//\//.}"; done
-          echo "=== light-related device methods"
-          javap -p -cp dev.jar com.onyx.android.sdk.api.device.FrontLightController 2>/dev/null | head -80 || true
-          grep -l -a -E "openFrontLight|FrontLight" -r x | head -20
+          echo "=== device classes"; (cd x && find . -path '*sdk/device/*' -name '*.class' | sort | head -80)
+          echo "=== Device.currentDevice"
+          javap -c -p -cp dev.jar com.onyx.android.sdk.device.Device | grep -E "currentDevice|static|invoke|ldc|getstatic|new " | head -120
+          echo "=== who implements openFrontLight(int)"
+          for f in $(cd x && grep -l -a "openFrontLight" -r . | grep '\.class$'); do c=${f#./}; c=${c%.class}; echo "--- $c"; javap -c -p -cp dev.jar "${c//\//.}" | awk '/openFrontLight|closeFrontLight|isLightOn|getLightValues|setLightValue/{p=1} p{print} /^$/{p=0}' | grep -E "boolean|Integer|invoke|ldc|getstatic|bipush|sipush|iconst|^  [a-z]" | head -90; done
