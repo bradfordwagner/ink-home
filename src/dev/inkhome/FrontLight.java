@@ -32,8 +32,27 @@ final class FrontLight {
 
     private FrontLight() { }
 
+    /** Boox's own record of whether the light is on, and how bright. */
+    private static final String STATE = "ctm_brightness_state_key", LEVEL = "screen_ctm_brightness";
+    /** What the last settings write did, for the report. */
+    static String lastWrite = "not tried";
+
     static Result toggle(Context c) {
         if (!Settings.System.canWrite(c)) return Result.NEEDS_PERMISSION;
+        // Palma 3 (Android 16): the controller's methods are hidden from apps,
+        // but the light's on/off state is a system setting. Flip that.
+        try {
+            int on = Settings.System.getInt(c.getContentResolver(), STATE, -1);
+            if (on >= 0) {
+                boolean ok = Settings.System.putInt(c.getContentResolver(), STATE, on == 0 ? 1 : 0);
+                lastWrite = "state " + on + " -> " + (on == 0 ? 1 : 0) + ", put returned " + ok;
+                if (ok) return Result.TOGGLED;
+            } else {
+                lastWrite = "no " + STATE;
+            }
+        } catch (Throwable e) {
+            lastWrite = "write refused: " + e;
+        }
         try {
             Class<?> dc = Class.forName(CONTROLLER);
             int[] types;
@@ -78,6 +97,7 @@ final class FrontLight {
                 .append(" / ").append(android.os.Build.HARDWARE)
                 .append(" / sdk ").append(android.os.Build.VERSION.SDK_INT).append('\n');
         out.append("write settings: ").append(Settings.System.canWrite(c)).append('\n');
+        out.append("settings write: ").append(lastWrite).append('\n');
         Class<?> dc;
         try {
             dc = Class.forName(CONTROLLER);
