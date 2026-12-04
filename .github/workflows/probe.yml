@@ -13,9 +13,11 @@ jobs:
           mkdir w && cd w
           curl -sSfL -o dev.aar $B/onyxsdk-device/1.2.32/onyxsdk-device-1.2.32.aar
           unzip -q -o dev.aar classes.jar && mv classes.jar dev.jar
-          mkdir x && cd x && unzip -q ../dev.jar && cd ..
-          echo "=== device classes"; (cd x && find . -path '*sdk/device/*' -name '*.class' | sort | head -80)
-          echo "=== Device.currentDevice"
-          javap -c -p -cp dev.jar com.onyx.android.sdk.device.Device | grep -E "currentDevice|static|invoke|ldc|getstatic|new " | head -120
-          echo "=== who implements openFrontLight(int)"
-          for f in $(cd x && grep -l -a "openFrontLight" -r . | grep '\.class$'); do c=${f#./}; c=${c%.class}; echo "--- $c"; javap -c -p -cp dev.jar "${c//\//.}" | awk '/openFrontLight|closeFrontLight|isLightOn|getLightValues|setLightValue/{p=1} p{print} /^$/{p=0}' | grep -E "boolean|Integer|invoke|ldc|getstatic|bipush|sipush|iconst|^  [a-z]" | head -90; done
+          javap -c -p -constants -cp dev.jar com.onyx.android.sdk.device.SDMDevice > sdm.txt
+          echo "=== class names in SDMDevice"; grep -o -E 'String [a-z]+\.[a-zA-Z.]+' sdm.txt | sort -u | head -40
+          grep -n -E "forName|getClassSafely|classForName" sdm.txt | head
+          echo "=== static init around forName"; awk '/static \{\};/{p=1} p' sdm.txt | head -60
+          for m in "public boolean openFrontLight(int)" "public boolean closeFrontLight(int)" "public boolean isLightOn(android.content.Context, int)" "public boolean openFrontLight(android.content.Context)" "public boolean closeFrontLight(android.content.Context)" "public boolean isFrontLightOn(android.content.Context)"; do
+            echo "=== $m"; awk -v m="$m" 'index($0,m){p=1} p{print} p&&/^$/{exit}' sdm.txt | head -60
+          done
+          echo "=== ReflectUtil.invokeMethodSafely"; javap -c -p -cp dev.jar com.onyx.android.sdk.utils.ReflectUtil | grep -A12 "invokeMethodSafely" | head -30
