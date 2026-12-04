@@ -174,9 +174,21 @@ public class HomeActivity extends Activity {
                             Toast.LENGTH_LONG).show();
                     open(FrontLight.permissionScreen(this));
                 } else if (r == FrontLight.Result.UNSUPPORTED) {
-                    Toast.makeText(this, "Couldn't switch the light here; opening brightness",
-                            Toast.LENGTH_SHORT).show();
-                    FrontLight.showPanel(this);
+                    // show what the firmware said, so it can be fixed for this device
+                    TextView report = new TextView(this);
+                    report.setText(FrontLight.diagnose(this));
+                    report.setTextSize(11);
+                    report.setTypeface(android.graphics.Typeface.MONOSPACE);
+                    report.setTextIsSelectable(true);
+                    report.setPadding(dp(20), dp(8), dp(20), 0);
+                    ScrollView box = new ScrollView(this);
+                    box.addView(report);
+                    new AlertDialog.Builder(this)
+                            .setTitle("Front light didn't switch")
+                            .setView(box)
+                            .setPositiveButton("Brightness panel", (d, w) -> FrontLight.showPanel(this))
+                            .setNegativeButton("Close", null)
+                            .show();
                 }
                 break;
             }

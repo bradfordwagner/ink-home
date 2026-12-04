@@ -67,6 +67,62 @@ final class FrontLight {
         c.sendBroadcast(new Intent("action.show.brightness.dialog"));
     }
 
+    /**
+     * What the firmware actually offers and answers, for when toggle() fails.
+     * Shown on screen so it can be read back; changes nothing except the
+     * one toggle attempt at the end.
+     */
+    static String diagnose(Context c) {
+        StringBuilder out = new StringBuilder();
+        out.append("model ").append(android.os.Build.MODEL)
+                .append(" / ").append(android.os.Build.HARDWARE)
+                .append(" / sdk ").append(android.os.Build.VERSION.SDK_INT).append('\n');
+        out.append("write settings: ").append(Settings.System.canWrite(c)).append('\n');
+        Class<?> dc;
+        try {
+            dc = Class.forName(CONTROLLER);
+            out.append("controller: found\n");
+        } catch (Throwable e) {
+            out.append("controller: ").append(e.getClass().getSimpleName()).append('\n');
+            return out.toString();
+        }
+        out.append("methods:\n");
+        try {
+            java.util.List<String> sigs = new java.util.ArrayList<>();
+            for (Method m : dc.getMethods()) {
+                String n = m.getName().toLowerCase(java.util.Locale.ROOT);
+                if (!n.contains("light") && !n.contains("bright") && !n.contains("ctm")) continue;
+                StringBuilder sig = new StringBuilder(" ").append(m.getName()).append('(');
+                Class<?>[] ps = m.getParameterTypes();
+                for (int i = 0; i < ps.length; i++) sig.append(i > 0 ? "," : "").append(ps[i].getSimpleName());
+                sigs.add(sig.append(')').toString());
+            }
+            java.util.Collections.sort(sigs);
+            for (String sg : sigs) out.append(sg).append('\n');
+        } catch (Throwable e) {
+            out.append(" listing failed: ").append(e).append('\n');
+        }
+        out.append("hasCTM ").append(raw(dc, "hasCTMBrightness", new Class<?>[]{Context.class}, c))
+                .append(", hasFL ").append(raw(dc, "hasFLBrightness", new Class<?>[]{Context.class}, c)).append('\n');
+        for (int t : new int[]{1, 2, 3, 4, 5, 7}) {
+            out.append("isLightOn(").append(t).append(") ")
+                    .append(raw(dc, "isLightOn", new Class<?>[]{int.class}, t)).append('\n');
+        }
+        return out.toString();
+    }
+
+    /** Result of a call as text: the value, "null", or the error. */
+    private static String raw(Class<?> dc, String name, Class<?>[] types, Object arg) {
+        try {
+            Object r = dc.getMethod(name, types).invoke(null, arg);
+            return String.valueOf(r);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            return "threw " + e.getCause();
+        } catch (Throwable e) {
+            return e.getClass().getSimpleName();
+        }
+    }
+
     private static boolean call(Class<?> dc, String name, Context c) {
         try {
             Method m = dc.getMethod(name, Context.class);
