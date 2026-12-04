@@ -14,10 +14,14 @@ jobs:
           curl -sSfL -o dev.aar $B/onyxsdk-device/1.2.32/onyxsdk-device-1.2.32.aar
           unzip -q -o dev.aar classes.jar && mv classes.jar dev.jar
           javap -c -p -constants -cp dev.jar com.onyx.android.sdk.device.SDMDevice > sdm.txt
-          echo "=== class names in SDMDevice"; grep -o -E 'String [a-z]+\.[a-zA-Z.]+' sdm.txt | sort -u | head -40
-          grep -n -E "forName|getClassSafely|classForName" sdm.txt | head
-          echo "=== static init around forName"; awk '/static \{\};/{p=1} p' sdm.txt | head -60
-          for m in "public boolean openFrontLight(int)" "public boolean closeFrontLight(int)" "public boolean isLightOn(android.content.Context, int)" "public boolean openFrontLight(android.content.Context)" "public boolean closeFrontLight(android.content.Context)" "public boolean isFrontLightOn(android.content.Context)"; do
-            echo "=== $m"; awk -v m="$m" 'index($0,m){p=1} p{print} p&&/^$/{exit}' sdm.txt | head -60
+          echo "=== first classForName"; n=$(grep -n "classForName" sdm.txt | head -1 | cut -d: -f1); sed -n "$((n-4)),$((n+3))p" sdm.txt
+          for f in l1 m1 n1 o1 x2; do
+            echo "=== field $f"
+            n=$(grep -n "putstatic .*Field $f:" sdm.txt | head -1 | cut -d: -f1)
+            sed -n "$((n-22)),${n}p" sdm.txt | grep -E "ldc|getstatic|class|putstatic|iconst|anewarray"
           done
-          echo "=== ReflectUtil.invokeMethodSafely"; javap -c -p -cp dev.jar com.onyx.android.sdk.utils.ReflectUtil | grep -A12 "invokeMethodSafely" | head -30
+          echo "=== hasCTMBrightness / hasFLBrightness"
+          awk '/public boolean hasCTMBrightness\(android.content.Context\)|public boolean hasFLBrightness\(android.content.Context\)/{p=1} p{print} p&&/^$/{p=0}' sdm.txt | head -50
+          echo "=== private a(Context, Method, Object[])"
+          awk '/private java.lang.Object a\(android.content.Context, java.lang.reflect.Method, java.lang.Object\.\.\.\)|private java.lang.Object a\(android.content.Context, java.lang.reflect.Method, java.lang.Object\[\]\)/{p=1} p{print} p&&/^$/{p=0}' sdm.txt | head -50
+          echo "=== light types"; javap -constants -p -cp dev.jar com.onyx.android.sdk.device.BaseDevice | grep -i "LIGHT_TYPE"
