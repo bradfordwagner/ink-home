@@ -404,7 +404,17 @@ public class HomeActivity extends Activity {
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
         right.setGravity(Gravity.END);
-        right.addView(clock("h:mm a", "HH:mm", sp(34, 22), fonts.serif, INK));
+        TextClock time = clock("h:mm a", "HH:mm", sp(34, 22), fonts.serif, INK);
+        // Sized once for the widest time it can show, so going from 9:59 to
+        // 10:00 never needs a resize (which e-ink can leave half-drawn).
+        time.setSingleLine(true);
+        time.setGravity(Gravity.END);
+        float widest = 0;
+        for (String sample : new String[]{"12:59 PM", "12:59 AM", "23:59", "10:00"}) {
+            widest = Math.max(widest, time.getPaint().measureText(sample));
+        }
+        time.setMinWidth((int) Math.ceil(widest) + time.getPaddingLeft() + time.getPaddingRight());
+        right.addView(time);
         LinearLayout batt = new LinearLayout(this);
         batt.setOrientation(LinearLayout.HORIZONTAL);
         batt.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
