@@ -98,18 +98,20 @@ public class HomeActivity extends Activity {
         super.attachBaseContext(Zoom.apply(base));
     }
 
-    // ---- volume keys: a press and a hold each, set in personalize
+    // ---- volume keys: a press and a double press each, set in personalize
 
-    /** How long a key has to stay down to count as a hold. */
-    private static final long HOLD_MS = 500;
-    /** A hold already ran for the key now going up, so its press mustn't. */
-    private boolean holdRan;
-    /** Which key is down and waiting to become a hold, or 0. */
-    private int heldKey;
-    private final Runnable holdCheck = () -> {
-        if (heldKey == 0) return;
-        holdRan = true;
-        runKeyAction(prefs.keyAction(slot(heldKey, true)), heldKey);
+    /**
+     * Second press within this long makes a double press. The Palma's volume
+     * keys report press and release together, when the key is let go, so a
+     * hold can't be told apart; the second action is a double press instead.
+     */
+    private static final long DOUBLE_MS = 350;
+    /** Key whose single press is waiting to see if a second follows, or 0. */
+    private int pendingKey;
+    private final Runnable singlePress = () -> {
+        int k = pendingKey;
+        pendingKey = 0;
+        if (k != 0) runKeyAction(prefs.keyAction(slot(k, false)), k);
     };
 
     private static boolean isVolume(int keyCode) {
@@ -117,69 +119,51 @@ public class HomeActivity extends Activity {
                 || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN;
     }
 
-    private String slot(int keyCode, boolean hold) {
+    /** The "hold" slots hold the double-press actions (same saved keys as before). */
+    private String slot(int keyCode, boolean second) {
         boolean up = keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP;
-        return hold ? (up ? KeyActions.UP_HOLD : KeyActions.DOWN_HOLD)
+        return second ? (up ? KeyActions.UP_HOLD : KeyActions.DOWN_HOLD)
                 : (up ? KeyActions.UP_PRESS : KeyActions.DOWN_PRESS);
     }
 
-    /**
-     * Press or hold is timed here, not left to Android: the Palma's volume
-     * keys don't send the repeats Android's own long-press detection needs.
-     * Down starts a half-second timer; if the key is still down when it
-     * fires, that's a hold. Up before then is a press.
-     */
-    // TEMPORARY: key report, to see what the Palma sends for a hold
-    private long keyDownAt;
-    private int keyRepeats;
-
     @Override
     public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
-        if (isVolume(keyCode)) {
-            if (event.getRepeatCount() == 0) {
-                keyDownAt = event.getDownTime();
-                keyRepeats = 0;
-            } else {
-                keyRepeats++;
-            }
-        }
         if (!isVolume(keyCode)) return super.onKeyDown(keyCode, event);
         String press = prefs.keyAction(slot(keyCode, false));
-        String hold = prefs.keyAction(slot(keyCode, true));
-        if (KeyActions.VOLUME.equals(press) && KeyActions.VOLUME.equals(hold)) {
+        String twice = prefs.keyAction(slot(keyCode, true));
+        if (KeyActions.VOLUME.equals(press) && KeyActions.VOLUME.equals(twice)) {
             return super.onKeyDown(keyCode, event); // plain volume, system handles it
         }
-        if (event.getRepeatCount() > 0) return true; // already being timed
-        if (KeyActions.NONE.equals(hold)) {
-            runKeyAction(press, keyCode); // nothing on hold: act straight away
+        if (event.getRepeatCount() > 0) return true;
+        if (pendingKey == keyCode) {
+            // second press in time: the double-press action, and no single
+            appGrid.removeCallbacks(singlePress);
+            pendingKey = 0;
+            runKeyAction(twice, keyCode);
             return true;
         }
-        holdRan = false;
-        heldKey = keyCode;
-        appGrid.removeCallbacks(holdCheck);
-        appGrid.postDelayed(holdCheck, HOLD_MS);
+        if (pendingKey != 0) {
+            // the other key was waiting: let its single press happen now
+            appGrid.removeCallbacks(singlePress);
+            singlePress.run();
+        }
+        if (KeyActions.NONE.equals(twice)) {
+            runKeyAction(press, keyCode); // nothing on double: act straight away
+            return true;
+        }
+        pendingKey = keyCode;
+        appGrid.postDelayed(singlePress, DOUBLE_MS);
         return true;
     }
 
     @Override
     public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
-        if (isVolume(keyCode)) {
-            Toast.makeText(this, android.view.KeyEvent.keyCodeToString(keyCode)
-                    + " down " + (event.getEventTime() - event.getDownTime()) + " ms, repeats "
-                    + keyRepeats + ", hold ran " + holdRan, Toast.LENGTH_LONG).show();
-        }
         if (!isVolume(keyCode)) return super.onKeyUp(keyCode, event);
         String press = prefs.keyAction(slot(keyCode, false));
-        String hold = prefs.keyAction(slot(keyCode, true));
-        if (KeyActions.VOLUME.equals(press) && KeyActions.VOLUME.equals(hold)) {
+        String twice = prefs.keyAction(slot(keyCode, true));
+        if (KeyActions.VOLUME.equals(press) && KeyActions.VOLUME.equals(twice)) {
             return super.onKeyUp(keyCode, event);
         }
-        if (heldKey == keyCode) {
-            appGrid.removeCallbacks(holdCheck);
-            heldKey = 0;
-            if (!holdRan && !event.isCanceled()) runKeyAction(press, keyCode); // let go in time: a press
-        }
-        holdRan = false;
         return true; // swallowed, so the system volume panel doesn't show
     }
 
@@ -318,9 +302,9 @@ public class HomeActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        // leaving mid-hold: don't fire the hold on a screen that's gone
-        if (appGrid != null) appGrid.removeCallbacks(holdCheck);
-        heldKey = 0;
+        // leaving with a press still waiting: drop it
+        if (appGrid != null) appGrid.removeCallbacks(singlePress);
+        pendingKey = 0;
         try {
             unregisterReceiver(ticker);
         } catch (IllegalArgumentException ignored) {

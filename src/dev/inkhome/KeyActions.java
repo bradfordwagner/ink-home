@@ -6,8 +6,9 @@ import android.content.Intent;
 
 
 /**
- * What the volume keys do on the home screen. Each key has a press and a hold,
- * four slots in all, set in personalize.
+ * What the volume keys do on the home screen. Each key has a press and a
+ * double press, four slots in all, set in personalize. (Stored under the old
+ * "hold" names: the Palma's keys can't report a hold.)
  *
  * Stored as short codes; "app:" plus a component name opens that app.
  */
@@ -40,9 +41,9 @@ final class KeyActions {
     static String slotName(String slot) {
         switch (slot) {
             case UP_PRESS: return "up · press";
-            case UP_HOLD: return "up · hold";
+            case UP_HOLD: return "up · double";
             case DOWN_PRESS: return "down · press";
-            default: return "down · hold";
+            default: return "down · double";
         }
     }
 

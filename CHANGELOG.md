@@ -29,8 +29,9 @@
 - Files, Library and Settings are one row at the end, below the apps. Reading
   and favorites come first; scroll down for the rest. Notes, Quick note,
   Boox home and the year bar are gone.
-- Volume keys are yours to set, on the home screen: a press and a hold for
-  each key. Choose from front light on/off, Boox's brightness panel, bigger,
+- Volume keys are yours to set, on the home screen: a press and a double
+  press for each key (the Palma's keys report press and release together,
+  so a hold can't be detected). Choose from front light on/off, Boox's brightness panel, bigger,
   smaller, clean refresh, open the book you last opened, open any app, find, scroll
   down or up, plain volume, or nothing. Out of the box up and down still make
   everything bigger and smaller (70% to 150%); the size sticks, and personalize
