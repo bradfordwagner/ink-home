@@ -35,10 +35,9 @@ final class Tile extends FrameLayout {
 
         body = new LinearLayout(c);
         body.setOrientation(LinearLayout.VERTICAL);
-        // centred, so a stretched row keeps the icon and name in the middle
-        body.setGravity(Gravity.CENTER);
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
         int pad = Math.round(6 * density);
-        body.setPadding(pad, Math.round((compact ? 10 : 14) * density), pad, pad);
+        body.setPadding(pad, Math.round((compact ? 4 : 8) * density), pad, pad);
 
         ImageView icon = new ImageView(c);
         Bitmap bw = appIcons ? BwIcon.get(c.getPackageManager(), app, iconPx) : null;

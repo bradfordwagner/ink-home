@@ -511,15 +511,16 @@ public class HomeActivity extends Activity {
 
     /**
      * Rows are whole, so some height is usually left over. Rather than leave it
-     * as a gap, every row is stretched a little, each section in proportion to
-     * its share, so the line sits right under the books and favorites reach
-     * the bottom bar. Stretch is capped at half a row; anything past that
+     * as a gap between the sections, the book rows are stretched to take it,
+     * so the line sits right under the books. Stretch is capped at half a row; anything past that
      * (say, two apps and a big screen) stays as space under favorites.
      */
     private boolean finish(int b, int a, int spare, int bh, int ah, boolean finding) {
-        int bookArea = b * bh, appArea = a * ah, total = bookArea + appArea;
-        int bookExtra = total > 0 ? spare * bookArea / total : 0;
-        int appExtra = spare - bookExtra;
+        // Books take the spare height (bigger covers read better); app rows
+        // keep their natural height so favorites stays as tight as reading.
+        // Only with no books on screen do the app rows stretch.
+        int bookExtra = b > 0 ? spare : 0;
+        int appExtra = b > 0 ? 0 : spare;
         int bRow = b > 0 ? bh + Math.min(bh / 2, bookExtra / b) : bh;
         int aRow = a > 0 ? ah + Math.min(ah / 2, appExtra / a) : ah;
         boolean changed = b != bookRows || a != appRows || bRow != bookRowPx || aRow != appRowPx;
