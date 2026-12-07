@@ -69,7 +69,6 @@ public class HomeActivity extends Activity {
     /** Section options (add, reorder / find, edit, all apps) shown; title tap toggles. */
     private boolean readingOpen, appsOpen;
     private int pickedBook = -1;
-    private ScrollView scroll;
     private TextView listLabel, listToggle, editLink;
     /** Showing every app rather than just the pinned ones. */
     private boolean showAll;
@@ -173,7 +172,7 @@ public class HomeActivity extends Activity {
             case KeyActions.LIGHT: {
                 FrontLight.Result r = FrontLight.toggle(this);
                 if (r == FrontLight.Result.TOGGLED) {
-                    scroll.postDelayed(this::showLight, 300); // let the panel settle
+                    appGrid.postDelayed(this::showLight, 300); // let the panel settle
                 } else if (r == FrontLight.Result.NEEDS_PERMISSION) {
                     Toast.makeText(this, "Allow Ink Home to modify system settings, then press again",
                             Toast.LENGTH_LONG).show();
@@ -200,8 +199,8 @@ public class HomeActivity extends Activity {
             case KeyActions.BRIGHTNESS: KeyActions.brightnessPanel(this); break;
             case KeyActions.REFRESH: CleanRefresh.run(this); break;
             case KeyActions.FIND: openFind(); break;
-            case KeyActions.SCROLL_DOWN: scroll.scrollBy(0, Math.round(scroll.getHeight() * 0.85f)); break;
-            case KeyActions.SCROLL_UP: scroll.scrollBy(0, -Math.round(scroll.getHeight() * 0.85f)); break;
+            case KeyActions.SCROLL_DOWN: appPage++; loadApps(); break; // next page of apps
+            case KeyActions.SCROLL_UP: appPage--; loadApps(); break;
             case KeyActions.BOOK: {
                 Books.Book b = KeyActions.currentBook(this);
                 if (b != null) Books.open(this, b);
@@ -321,7 +320,14 @@ public class HomeActivity extends Activity {
             pickedBook = -1;
             loadBooks();
         }
-        if (scroll != null) scroll.scrollTo(0, 0);
+        // and back to the first page of each section
+        if (bookPage != 0 || appPage != 0) {
+            bookPage = appPage = 0;
+            if (body != null) {
+                loadBooks();
+                loadApps();
+            }
+        }
     }
 
     @Override
@@ -339,6 +345,14 @@ public class HomeActivity extends Activity {
     private View fitBars(final View root) {
         if (android.os.Build.VERSION.SDK_INT < 30) return root;
         getWindow().setDecorFitsSystemWindows(false);
+        // Boox can hide the status bar, but Android still keeps room for it.
+        // Hiding it here gives that room back; a swipe down shows it briefly.
+        android.view.WindowInsetsController barCtl = getWindow().getInsetsController();
+        if (barCtl != null) {
+            barCtl.hide(android.view.WindowInsets.Type.statusBars());
+            barCtl.setSystemBarsBehavior(
+                    android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        }
         final int left = root.getPaddingLeft(), top = root.getPaddingTop(),
                 right = root.getPaddingRight(), bottom = root.getPaddingBottom();
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -359,8 +373,9 @@ public class HomeActivity extends Activity {
         page.addView(header());
         page.addView(rule(), ruleParams(dp(3, 2), dp(26, 14), dp(18, 8)));
 
-
-        // reading row, then the apps, scrolling together
+        // Reading and favorites share everything between the header and the
+        // bottom bar. Each gets whole rows (see allocate()); what doesn't fit
+        // goes on further pages, swiped sideways. Nothing scrolls.
         LinearLayout lists = new LinearLayout(this);
         lists.setOrientation(LinearLayout.VERTICAL);
         View rh = readingHeader();
@@ -368,35 +383,57 @@ public class HomeActivity extends Activity {
         hideWhileFinding.add(rh);
         bookGrid = new GridLayout(this);
         bookGrid.setColumnCount(compact ? 2 : 4);
-        lists.addView(bookGrid, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
-        hideWhileFinding.add(bookGrid);
+        bookPager = new SwipeFrame(this);
+        bookPager.addView(bookGrid);
+        bookPager.setListener(dir -> {
+            bookPage += dir;
+            loadBooks();
+        });
+        lists.addView(bookPager, widthMatch(0));
+        hideWhileFinding.add(bookPager);
+        // spare height, when everything fits, goes between the two sections
+        View spare = new View(this);
+        lists.addView(spare, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        hideWhileFinding.add(spare);
         View readingRule = rule();
-        lists.addView(readingRule, ruleParams(dp(1), dp(14, 10), dp(8, 4)));
+        lists.addView(readingRule, ruleParams(dp(1), dp(8, 4), dp(8, 4)));
         hideWhileFinding.add(readingRule);
         lists.addView(listHeader(), widthMatch(dp(36, 30)));
         lists.addView(searchRow(), widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
 
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(compact ? COLUMNS_COMPACT : COLUMNS);
-        lists.addView(appGrid, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
+        appPager = new SwipeFrame(this);
+        appPager.addView(appGrid);
+        appPager.setListener(dir -> {
+            appPage += dir;
+            loadApps();
+        });
+        lists.addView(appPager, widthMatch(0));
 
-        // Files, Library and Settings: used less often, so last. Scroll down.
-        int bottomFrom = lists.getChildCount();
-        lists.addView(rule(), ruleParams(dp(3, 2), dp(24, 14), 0));
-        lists.addView(row(
+        body = lists;
+        // share out the rows again whenever the space changes (first layout,
+        // keyboard up or down, size change)
+        lists.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) v.post(() -> {
+                loadBooks();
+                loadApps();
+            });
+        });
+        page.addView(lists, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Files, Library and Settings: one slim line along the bottom
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.addView(rule(), ruleParams(dp(3, 2), dp(10, 6), 0));
+        bar.addView(row(
                 secondary(Glyph.Kind.FOLDER, "Files", new Intent("com.onyx.action.STORAGE")),
                 secondary(Glyph.Kind.BOOKS, "Library", new Intent("com.onyx.action.LIBRARY")),
                 secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING"))),
-                widthMatch(dp(84, 52)));
-        lists.addView(rule(), ruleParams(dp(1), 0, dp(12, 8)));
-        for (int i = bottomFrom; i < lists.getChildCount(); i++) hideWhileFinding.add(lists.getChildAt(i));
-        scroll = new ScrollView(this);
-        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(lists);
-        page.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-
+                widthMatch(dp(64, 44)));
+        page.addView(bar, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
+        hideWhileFinding.add(bar);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -404,6 +441,108 @@ public class HomeActivity extends Activity {
         root.addView(page, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         return root;
+    }
+
+    // ---- sharing the height between reading and favorites
+
+    private LinearLayout body;
+    private SwipeFrame bookPager, appPager;
+    private int bookRows = 1, appRows = 1, bookCount, appCount, bookPage, appPage;
+    private LinearLayout bookDots, appDots;
+
+    private int bookRowHeight() {
+        return dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT) + dp(12, 6);
+    }
+
+    private int appRowHeight() {
+        return dp(TILE_HEIGHT, TILE_HEIGHT_COMPACT);
+    }
+
+    /**
+     * Each section starts with one row. Spare rows then go, one at a time, to
+     * whichever section has more left over for later pages, until the space
+     * is used or both fit. Returns true if anything changed.
+     */
+    private boolean allocate() {
+        if (body == null || body.getHeight() == 0) return false;
+        boolean finding = query != null;
+        int bc = bookGrid.getColumnCount(), ac = appGrid.getColumnCount();
+        int header = dp(36, 30);
+        int fixed = header; // favorites header
+        if (finding) {
+            fixed += searchRow.getHeight() > 0 ? searchRow.getHeight() : dp(64, 52);
+        } else {
+            fixed += header + dp(1) + dp(8, 4) * 2; // reading header and the rule between
+            if (bookCount == 0) fixed += dp(40, 30); // the "add a book" hint
+        }
+        int avail = body.getHeight() - fixed;
+        int bh = bookRowHeight(), ah = appRowHeight();
+        int needB = finding ? 0 : (bookCount + bc - 1) / bc;
+        int needA = Math.max(1, (appCount + ac - 1) / ac);
+        int b = needB > 0 ? 1 : 0, a = 1;
+        avail -= b * bh + a * ah;
+        while (true) {
+            boolean canB = b < needB && avail >= bh;
+            boolean canA = a < needA && avail >= ah;
+            if (!canB && !canA) break;
+            int overB = bookCount - b * bc, overA = appCount - a * ac;
+            if (canB && (!canA || overB > overA)) {
+                b++;
+                avail -= bh;
+            } else {
+                a++;
+                avail -= ah;
+            }
+        }
+        boolean changed = b != bookRows || a != appRows;
+        bookRows = b;
+        appRows = a;
+        // no books: just room for the "add a book" line
+        setHeight(bookPager, b > 0 ? b * bh : finding ? 0 : dp(40, 30));
+        setHeight(appPager, a * ah);
+        return changed;
+    }
+
+    private static void setHeight(View v, int h) {
+        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp != null && lp.height != h) {
+            lp.height = h;
+            v.setLayoutParams(lp);
+        }
+    }
+
+    /** Clamp a page number to the pages there are. */
+    private static int clampPage(int pageNo, int count, int perPage) {
+        int pages = perPage <= 0 ? 1 : Math.max(1, (count + perPage - 1) / perPage);
+        return Math.max(0, Math.min(pageNo, pages - 1));
+    }
+
+    /** Small dots for the pages, filled for the one showing; tap one to go there. */
+    private void showDots(LinearLayout dots, int count, int perPage, int current,
+                          final java.util.function.IntConsumer go) {
+        dots.removeAllViews();
+        int pages = perPage <= 0 ? 1 : (count + perPage - 1) / perPage;
+        if (pages <= 1) {
+            dots.setVisibility(View.GONE);
+            return;
+        }
+        dots.setVisibility(View.VISIBLE);
+        int size = dp(9, 7), pad = dp(5, 4);
+        for (int i = 0; i < pages; i++) {
+            final int target = i;
+            View d = new View(this);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            g.setColor(i == current ? INK : Color.WHITE);
+            g.setStroke(dp(1.2f), INK);
+            d.setBackground(g);
+            // the tap target is bigger than the dot
+            android.widget.FrameLayout hit = new android.widget.FrameLayout(this);
+            hit.setPadding(pad, pad, pad, pad);
+            hit.addView(d, new android.widget.FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+            hit.setOnClickListener(v -> go.accept(target));
+            dots.addView(hit);
+        }
     }
 
     private View header() {
@@ -510,6 +649,7 @@ public class HomeActivity extends Activity {
             @Override public void afterTextChanged(android.text.Editable t) {
                 if (query == null) return;
                 query = t.toString().trim();
+                appPage = 0;
                 loadApps();
             }
         });
@@ -535,7 +675,7 @@ public class HomeActivity extends Activity {
         searchField.setText("");
         searchRow.setVisibility(View.VISIBLE);
         for (View v : hideWhileFinding) v.setVisibility(View.GONE);
-        scroll.scrollTo(0, 0);
+        appPage = 0;
         searchField.requestFocus();
         keyboard(true);
         loadApps();
@@ -630,6 +770,10 @@ public class HomeActivity extends Activity {
         // the whole left side of the header is the tap target
         listLabel.setGravity(Gravity.CENTER_VERTICAL);
         box.addView(listLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        appDots = new LinearLayout(this);
+        appDots.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(appDots, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
         findLink = text("find", sp(15, 12), fonts.mono, INK);
         findLink.setPaintFlags(findLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
@@ -652,8 +796,8 @@ public class HomeActivity extends Activity {
         listToggle.setPadding(dp(16), 0, 0, 0);
         listToggle.setOnClickListener(v -> {
             showAll = !showAll;
+            appPage = 0;
             loadApps();
-            scroll.scrollTo(0, 0);
         });
         box.addView(listToggle, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
@@ -674,6 +818,10 @@ public class HomeActivity extends Activity {
         // the whole left side of the header is the tap target
         readingLabel.setGravity(Gravity.CENTER_VERTICAL);
         box.addView(readingLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        bookDots = new LinearLayout(this);
+        bookDots.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(bookDots, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
         reorderLink = text("reorder", sp(15, 12), fonts.mono, INK);
         reorderLink.setPaintFlags(reorderLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
@@ -735,11 +883,23 @@ public class HomeActivity extends Activity {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                     GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(0, bookGrid.getColumnCount()));
             bookGrid.addView(hint, lp);
+            bookCount = 0;
+            if (allocate()) loadApps();
+            bookDots.setVisibility(View.GONE);
             return;
         }
+        bookCount = books.size();
+        if (allocate()) loadApps();
         int gap = dp(12, 6);
         int columns = bookGrid.getColumnCount();
-        for (int i = 0; i < books.size(); i++) {
+        int perPage = Math.max(1, bookRows) * columns;
+        bookPage = clampPage(bookPage, books.size(), perPage);
+        showDots(bookDots, books.size(), perPage, bookPage, pg -> {
+            bookPage = pg;
+            loadBooks();
+        });
+        int start = bookPage * perPage, end = Math.min(books.size(), start + perPage);
+        for (int i = start; i < end; i++) {
             final int index = i;
             final Books.Book book = books.get(i);
             View tile = bookTile(book);
@@ -752,7 +912,7 @@ public class HomeActivity extends Activity {
                         GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
                 rlp.width = 0;
                 rlp.height = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT);
-                rlp.setMargins(0, 0, i % columns == columns - 1 ? 0 : gap, gap);
+                rlp.setMargins(0, 0, (i - start) % columns == columns - 1 ? 0 : gap, gap);
                 bookGrid.addView(tile, rlp);
                 continue;
             }
@@ -765,7 +925,7 @@ public class HomeActivity extends Activity {
                         GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
                 rlp.width = 0;
                 rlp.height = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT);
-                rlp.setMargins(0, 0, i % columns == columns - 1 ? 0 : gap, gap);
+                rlp.setMargins(0, 0, (i - start) % columns == columns - 1 ? 0 : gap, gap);
                 bookGrid.addView(tile, rlp);
                 continue;
             }
@@ -778,7 +938,7 @@ public class HomeActivity extends Activity {
                     GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
             lp.width = 0;
             lp.height = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT);
-            lp.setMargins(0, 0, i % columns == columns - 1 ? 0 : gap, gap);
+            lp.setMargins(0, 0, (i - start) % columns == columns - 1 ? 0 : gap, gap);
             bookGrid.addView(tile, lp);
         }
     }
@@ -1017,10 +1177,20 @@ public class HomeActivity extends Activity {
 
         List<Apps.App> shown = finding ? (query.isEmpty() ? apps : matches(apps, query))
                 : favoritesOnly ? pinned : apps;
+        appCount = shown.size();
+        if (allocate()) loadBooks();
+        int perPage = Math.max(1, appRows) * appGrid.getColumnCount();
+        appPage = clampPage(appPage, shown.size(), perPage);
+        showDots(appDots, shown.size(), perPage, appPage, pg -> {
+            appPage = pg;
+            loadApps();
+        });
+        int start = appPage * perPage;
+        List<Apps.App> onPage = shown.subList(start, Math.min(shown.size(), start + perPage));
         boolean appIcons = prefs.appIcons();
         appGrid.removeAllViews();
         boolean first = true;
-        for (final Apps.App app : shown) {
+        for (final Apps.App app : onPage) {
             final boolean isPinned = pins.contains(app.key());
             // in the full list, pinned apps stand out in bold
             Tile tile = new Tile(this, app, compact, appIcons, isPinned && !favoritesOnly && !finding);

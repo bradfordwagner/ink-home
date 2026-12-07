@@ -63,6 +63,14 @@
   it now has all the room right of the day name.
 - A thin sun beside the battery while the front light is on; nothing when it's
   off. Checked when you come home and after the light key.
+- The home screen fills the screen and never scrolls. Reading and favorites
+  share the height in whole rows: each starts with one, and spare rows go to
+  whichever has more left over. What doesn't fit goes on further pages: swipe
+  sideways in that section, or tap its page dots. Home goes back to page one.
+- Files, Library and Settings are a slim bar along the bottom.
+- Ink Home hides the status bar itself, so the space Android kept for it is
+  used. Swipe down from the top to see it.
+- The "scroll down/up" volume key actions are now "next/previous page".
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0

@@ -57,8 +57,8 @@ final class KeyActions {
             case REFRESH: return "clean refresh";
             case BOOK: return "open last book";
             case FIND: return "find";
-            case SCROLL_DOWN: return "scroll down";
-            case SCROLL_UP: return "scroll up";
+            case SCROLL_DOWN: return "next page";
+            case SCROLL_UP: return "previous page";
             case VOLUME: return "volume";
             default: return "nothing";
         }

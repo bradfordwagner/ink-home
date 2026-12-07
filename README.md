@@ -19,7 +19,8 @@ I bought a Go 10.3 for reading and for planning my work. The stock home screen a
 - **The date**, with the time and battery beside it.
 - **Reading**: shortcuts straight into a book. A Kindle book by its Amazon link, or an EPUB, PDF or TXT on the device. Covers are prepared for e-ink (greyscale, dithered to the panel's 16 levels), and file shortcuts show how far you've read when Boox shares it. Tap "reading" for add, reorder and remove.
 - **Favorites**: the apps you pick, in the order you choose, as crisp 1-bit icons. Tap "favorites" for find, edit and the full list.
-- **Files, Library, Settings**, at the bottom. Scroll down for them.
+- **Files, Library, Settings** in a slim bar along the bottom.
+- **No scrolling.** Reading and favorites share the screen in whole rows; anything that doesn't fit goes on further pages. Swipe sideways in a section, or tap its page dots.
 - **Volume keys** do what you choose on the home screen: a press and a hold each, from front light, clean refresh, open your current book or any app, find, scroll, or size. Out of the box they make everything bigger and smaller.
 
 No account, no background service. The only network use is fetching a Kindle book's cover and title once, when you add it to the reading row; everything else works offline. The APK is about 700 KB, most of it fonts.
