@@ -129,8 +129,20 @@ public class HomeActivity extends Activity {
      * Down starts a half-second timer; if the key is still down when it
      * fires, that's a hold. Up before then is a press.
      */
+    // TEMPORARY: key report, to see what the Palma sends for a hold
+    private long keyDownAt;
+    private int keyRepeats;
+
     @Override
     public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if (isVolume(keyCode)) {
+            if (event.getRepeatCount() == 0) {
+                keyDownAt = event.getDownTime();
+                keyRepeats = 0;
+            } else {
+                keyRepeats++;
+            }
+        }
         if (!isVolume(keyCode)) return super.onKeyDown(keyCode, event);
         String press = prefs.keyAction(slot(keyCode, false));
         String hold = prefs.keyAction(slot(keyCode, true));
@@ -151,6 +163,11 @@ public class HomeActivity extends Activity {
 
     @Override
     public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
+        if (isVolume(keyCode)) {
+            Toast.makeText(this, android.view.KeyEvent.keyCodeToString(keyCode)
+                    + " down " + (event.getEventTime() - event.getDownTime()) + " ms, repeats "
+                    + keyRepeats + ", hold ran " + holdRan, Toast.LENGTH_LONG).show();
+        }
         if (!isVolume(keyCode)) return super.onKeyUp(keyCode, event);
         String press = prefs.keyAction(slot(keyCode, false));
         String hold = prefs.keyAction(slot(keyCode, true));
