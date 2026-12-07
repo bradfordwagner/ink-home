@@ -100,8 +100,17 @@ public class HomeActivity extends Activity {
 
     // ---- volume keys: a press and a hold each, set in personalize
 
+    /** How long a key has to stay down to count as a hold. */
+    private static final long HOLD_MS = 500;
     /** A hold already ran for the key now going up, so its press mustn't. */
     private boolean holdRan;
+    /** Which key is down and waiting to become a hold, or 0. */
+    private int heldKey;
+    private final Runnable holdCheck = () -> {
+        if (heldKey == 0) return;
+        holdRan = true;
+        runKeyAction(prefs.keyAction(slot(heldKey, true)), heldKey);
+    };
 
     private static boolean isVolume(int keyCode) {
         return keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP
@@ -114,6 +123,12 @@ public class HomeActivity extends Activity {
                 : (up ? KeyActions.UP_PRESS : KeyActions.DOWN_PRESS);
     }
 
+    /**
+     * Press or hold is timed here, not left to Android: the Palma's volume
+     * keys don't send the repeats Android's own long-press detection needs.
+     * Down starts a half-second timer; if the key is still down when it
+     * fires, that's a hold. Up before then is a press.
+     */
     @Override
     public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
         if (!isVolume(keyCode)) return super.onKeyDown(keyCode, event);
@@ -122,24 +137,15 @@ public class HomeActivity extends Activity {
         if (KeyActions.VOLUME.equals(press) && KeyActions.VOLUME.equals(hold)) {
             return super.onKeyDown(keyCode, event); // plain volume, system handles it
         }
+        if (event.getRepeatCount() > 0) return true; // already being timed
         if (KeyActions.NONE.equals(hold)) {
-            // nothing on hold: act straight away, on the press
-            if (event.getRepeatCount() == 0) runKeyAction(press, keyCode);
+            runKeyAction(press, keyCode); // nothing on hold: act straight away
             return true;
         }
-        // something on hold: wait to see which it is
-        if (event.getRepeatCount() == 0) {
-            holdRan = false;
-            event.startTracking();
-        }
-        return true;
-    }
-
-    @Override
-    public boolean onKeyLongPress(int keyCode, android.view.KeyEvent event) {
-        if (!isVolume(keyCode)) return super.onKeyLongPress(keyCode, event);
-        holdRan = true;
-        runKeyAction(prefs.keyAction(slot(keyCode, true)), keyCode);
+        holdRan = false;
+        heldKey = keyCode;
+        appGrid.removeCallbacks(holdCheck);
+        appGrid.postDelayed(holdCheck, HOLD_MS);
         return true;
     }
 
@@ -151,8 +157,10 @@ public class HomeActivity extends Activity {
         if (KeyActions.VOLUME.equals(press) && KeyActions.VOLUME.equals(hold)) {
             return super.onKeyUp(keyCode, event);
         }
-        if (!KeyActions.NONE.equals(hold) && !holdRan && event.isTracking() && !event.isCanceled()) {
-            runKeyAction(press, keyCode); // released before it became a hold
+        if (heldKey == keyCode) {
+            appGrid.removeCallbacks(holdCheck);
+            heldKey = 0;
+            if (!holdRan && !event.isCanceled()) runKeyAction(press, keyCode); // let go in time: a press
         }
         holdRan = false;
         return true; // swallowed, so the system volume panel doesn't show
@@ -293,6 +301,9 @@ public class HomeActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        // leaving mid-hold: don't fire the hold on a screen that's gone
+        if (appGrid != null) appGrid.removeCallbacks(holdCheck);
+        heldKey = 0;
         try {
             unregisterReceiver(ticker);
         } catch (IllegalArgumentException ignored) {
