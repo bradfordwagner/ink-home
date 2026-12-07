@@ -33,6 +33,7 @@
     </queries>
 
     <application
+        android:name=".InkHomeApp"
         android:label="Ink Home"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Ink">

@@ -71,6 +71,9 @@
 - Ink Home hides the status bar itself, so the space Android kept for it is
   used. Swipe down from the top to see it.
 - The "scroll down/up" volume key actions are now "next/previous page".
+- Home when locked: when the screen turns off, Ink Home comes to the front,
+  so waking the device starts on the home screen. On by default; switch it
+  off in personalize.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0

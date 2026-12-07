@@ -113,4 +113,13 @@ final class Prefs {
     void saveKeyAction(String slot, String action) {
         store.edit().putString("key." + slot, action).apply();
     }
+
+    /** Go back to the home screen whenever the screen turns off. */
+    boolean homeOnLock() {
+        return store.getBoolean("homeOnLock", true);
+    }
+
+    void saveHomeOnLock(boolean on) {
+        store.edit().putBoolean("homeOnLock", on).apply();
+    }
 }

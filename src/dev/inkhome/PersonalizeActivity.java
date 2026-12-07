@@ -28,12 +28,12 @@ public class PersonalizeActivity extends Activity {
     private Fonts fonts;
     private Prefs prefs;
     private boolean compact;
-    private boolean appIcons, cleanRefresh;
+    private boolean appIcons, cleanRefresh, homeOnLock;
     private float zoom;
     /** Volume key bindings being edited, saved with Save. */
     private final java.util.Map<String, String> keys = new java.util.HashMap<>();
     private final java.util.Map<String, TextView> keyValues = new java.util.HashMap<>();
-    private TextView lettersChoice, iconsChoice, sizeText, refreshOn, refreshOff;
+    private TextView lettersChoice, iconsChoice, sizeText, refreshOn, refreshOff, lockOn, lockOff;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -54,6 +54,7 @@ public class PersonalizeActivity extends Activity {
         compact = Screen.isCompact(this);
         appIcons = prefs.appIcons();
         cleanRefresh = prefs.cleanRefresh();
+        homeOnLock = prefs.homeOnLock();
         zoom = prefs.zoom();
         for (String slot : KeyActions.SLOTS) keys.put(slot, prefs.keyAction(slot));
         setContentView(buildUi());
@@ -85,6 +86,20 @@ public class PersonalizeActivity extends Activity {
         page.addView(label("clean refresh"), below(dp(38, 22)));
         page.addView(refreshChoice(), below(dp(14, 8)));
         page.addView(text("A quick black flash when you come back home, to clear e-ink ghosting.",
+                sp(15, 11), fonts.mono, GRAPHITE), below(dp(10, 6)));
+
+        page.addView(label("home when locked"), below(dp(38, 22)));
+        LinearLayout lockRow = new LinearLayout(this);
+        lockOn = button("on", Color.WHITE, INK);
+        lockOn.setOnClickListener(v -> { homeOnLock = true; refresh(); });
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, dp(56, 44), 1f);
+        lp1.rightMargin = dp(12, 6);
+        lockRow.addView(lockOn, lp1);
+        lockOff = button("off", Color.WHITE, INK);
+        lockOff.setOnClickListener(v -> { homeOnLock = false; refresh(); });
+        lockRow.addView(lockOff, new LinearLayout.LayoutParams(0, dp(56, 44), 1f));
+        page.addView(lockRow, below(dp(14, 8)));
+        page.addView(text("When the screen turns off, go back to the home screen, so waking up starts here.",
                 sp(15, 11), fonts.mono, GRAPHITE), below(dp(10, 6)));
 
         page.addView(new View(this), new LinearLayout.LayoutParams(0, dp(24, 20), 1f));
@@ -239,6 +254,10 @@ public class PersonalizeActivity extends Activity {
         refreshOn.setTextColor(cleanRefresh ? Color.WHITE : INK);
         refreshOff.setBackground(outline(cleanRefresh ? Color.WHITE : INK));
         refreshOff.setTextColor(cleanRefresh ? INK : Color.WHITE);
+        lockOn.setBackground(outline(homeOnLock ? INK : Color.WHITE));
+        lockOn.setTextColor(homeOnLock ? Color.WHITE : INK);
+        lockOff.setBackground(outline(homeOnLock ? Color.WHITE : INK));
+        lockOff.setTextColor(homeOnLock ? INK : Color.WHITE);
     }
 
     private View buttons() {
@@ -255,6 +274,7 @@ public class PersonalizeActivity extends Activity {
             prefs.saveZoom(zoom);
             for (String slot : KeyActions.SLOTS) prefs.saveKeyAction(slot, keys.get(slot));
             prefs.saveCleanRefresh(cleanRefresh);
+            prefs.saveHomeOnLock(homeOnLock);
             finish();
         });
         row.addView(save, new LinearLayout.LayoutParams(0, dp(68, 50), 2f));
