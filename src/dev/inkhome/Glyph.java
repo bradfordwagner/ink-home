@@ -18,7 +18,7 @@ final class Glyph extends Drawable {
 
     enum Kind {
         NOTEBOOK, BOOKS, PEN, FOLDER, SLIDERS, GRID, BATTERY, WIFI, CHEVRON,
-        PROMPT, BRACES, CODE, HASH, LAMBDA, BOLT, BOOK, COFFEE, LEAF, MOON, STAR
+        PROMPT, BRACES, CODE, HASH, LAMBDA, BOLT, BOOK, COFFEE, LEAF, MOON, STAR, SUN
     }
 
     /** The ones offered as a personal mark, in the order the picker shows them. */
@@ -84,6 +84,7 @@ final class Glyph extends Drawable {
             case LEAF:     leaf(c);     break;
             case MOON:     moon(c);     break;
             case STAR:     star(c);     break;
+            case SUN:      sun(c);      break;
         }
         c.restore();
     }
@@ -284,6 +285,18 @@ final class Glyph extends Drawable {
         path.quadTo(19.5f, 19.5f, 6, 18);
         path.close();
         path.moveTo(3.8f, 20.2f); path.lineTo(13, 11);
+        c.drawPath(path, line);
+    }
+
+    /** Small circle and eight short rays: the front light indicator. */
+    private void sun(Canvas c) {
+        path.addCircle(12, 12, 4, Path.Direction.CW);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI / 4 * i;
+            float cx = (float) Math.cos(a), sy = (float) Math.sin(a);
+            path.moveTo(12 + 7 * cx, 12 + 7 * sy);
+            path.lineTo(12 + 9.5f * cx, 12 + 9.5f * sy);
+        }
         c.drawPath(path, line);
     }
 

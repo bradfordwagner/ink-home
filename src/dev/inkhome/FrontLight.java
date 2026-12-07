@@ -107,6 +107,28 @@ final class FrontLight {
         return unhidden;
     }
 
+    /**
+     * Whether the light is on, asked of the controller itself (Boox's settings
+     * record goes stale when we switch it). Null when it can't be told.
+     */
+    static Boolean isOn(Context c) {
+        try {
+            unhide();
+            Class<?> dc = Class.forName(CONTROLLER);
+            int[] types = call(dc, "hasCTMBrightness", c) ? new int[]{CTM_BRIGHTNESS}
+                    : call(dc, "hasFLBrightness", c) ? new int[]{FL} : new int[]{WARM, COLD};
+            boolean any = false, answered = false;
+            for (int t : types) {
+                String r = raw(dc, "isLightOn", new Class<?>[]{int.class}, t);
+                if ("true".equals(r) || "false".equals(r)) answered = true;
+                any |= "true".equals(r);
+            }
+            return answered ? any : null;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
     /** Android's screen for granting "modify system settings" to Ink Home. */
     static Intent permissionScreen(Context c) {
         return new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,

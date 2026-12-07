@@ -76,6 +76,7 @@ public class HomeActivity extends Activity {
     private TextView batteryText;
     private float builtAtZoom;
     private Glyph batteryGlyph;
+    private ImageView lightMark;
     private LinearLayout searchRow;
     private EditText searchField;
     private TextView findLink;
@@ -171,7 +172,9 @@ public class HomeActivity extends Activity {
             case KeyActions.SMALLER: resize(-1); break;
             case KeyActions.LIGHT: {
                 FrontLight.Result r = FrontLight.toggle(this);
-                if (r == FrontLight.Result.NEEDS_PERMISSION) {
+                if (r == FrontLight.Result.TOGGLED) {
+                    scroll.postDelayed(this::showLight, 300); // let the panel settle
+                } else if (r == FrontLight.Result.NEEDS_PERMISSION) {
                     Toast.makeText(this, "Allow Ink Home to modify system settings, then press again",
                             Toast.LENGTH_LONG).show();
                     open(FrontLight.permissionScreen(this));
@@ -215,6 +218,19 @@ public class HomeActivity extends Activity {
             }
             default: break; // nothing
         }
+    }
+
+    /** Sun beside the battery while the front light is on. Asked off the main thread. */
+    private void showLight() {
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            final Boolean on = FrontLight.isOn(app);
+            runOnUiThread(() -> {
+                if (lightMark != null) {
+                    lightMark.setVisibility(Boolean.TRUE.equals(on) ? View.VISIBLE : View.GONE);
+                }
+            });
+        }).start();
     }
 
     private void resize(int dir) {
@@ -270,6 +286,7 @@ public class HomeActivity extends Activity {
             getWindow().getDecorView().post(() -> CleanRefresh.run(this));
         }
         returning = false;
+        showLight();
         // the clock redraws itself once a minute; the battery when it changes
         showBattery(registerReceiver(ticker, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
     }
@@ -416,6 +433,10 @@ public class HomeActivity extends Activity {
         LinearLayout batt = new LinearLayout(this);
         batt.setOrientation(LinearLayout.HORIZONTAL);
         batt.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        // thin sun when the front light is on; nothing when it's off
+        lightMark = icon(new Glyph(Glyph.Kind.SUN, 1.4f, INK));
+        lightMark.setVisibility(View.GONE);
+        batt.addView(lightMark, sized(dp(20, 14), dp(20, 14), 0, dp(8, 5)));
         batteryGlyph = new Glyph(Glyph.Kind.BATTERY, 1.6f, INK);
         batt.addView(icon(batteryGlyph), sized(dp(24, 17), dp(24, 17), 0, dp(6, 4)));
         batteryText = text("", sp(17, 12), fonts.mono, INK);
