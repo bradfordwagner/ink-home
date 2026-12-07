@@ -67,6 +67,9 @@
   share the height in whole rows: each starts with one, and spare rows go to
   whichever has more left over. What doesn't fit goes on further pages: swipe
   sideways in that section, or tap its page dots. Home goes back to page one.
+- Drag the line between reading and favorites to give either one more rows.
+  It snaps to whole rows and is remembered; double-tap it to share
+  automatically again.
 - Files, Library and Settings are a slim bar along the bottom.
 - Ink Home hides the status bar itself, so the space Android kept for it is
   used. Swipe down from the top to see it.

@@ -395,9 +395,9 @@ public class HomeActivity extends Activity {
         View spare = new View(this);
         lists.addView(spare, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         hideWhileFinding.add(spare);
-        View readingRule = rule();
-        lists.addView(readingRule, ruleParams(dp(1), dp(8, 4), dp(8, 4)));
-        hideWhileFinding.add(readingRule);
+        View handle = splitHandle();
+        lists.addView(handle, widthMatch(dp(HANDLE_PAD * 2 + 1)));
+        hideWhileFinding.add(handle);
         lists.addView(listHeader(), widthMatch(dp(36, 30)));
         lists.addView(searchRow(), widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -472,7 +472,7 @@ public class HomeActivity extends Activity {
         if (finding) {
             fixed += searchRow.getHeight() > 0 ? searchRow.getHeight() : dp(64, 52);
         } else {
-            fixed += header + dp(1) + dp(8, 4) * 2; // reading header and the rule between
+            fixed += header + dpInt(HANDLE_PAD * 2 + 1); // reading header and the handle between
             if (bookCount == 0) fixed += dp(40, 30); // the "add a book" hint
         }
         int avail = body.getHeight() - fixed;
@@ -480,6 +480,21 @@ public class HomeActivity extends Activity {
         int needB = finding ? 0 : (bookCount + bc - 1) / bc;
         int needA = Math.max(1, (appCount + ac - 1) / ac);
         int b = needB > 0 ? 1 : 0, a = 1;
+        int split = finding || needB == 0 ? -1 : prefs.bookRowsSplit();
+        if (split > 0) {
+            // dragged by hand: reading gets that many rows (as far as they fit,
+            // leaving favorites one), favorites everything else that fits
+            int maxB = Math.max(1, (avail - ah) / bh);
+            b = Math.max(1, Math.min(split, maxB));
+            a = Math.max(1, (avail - b * bh) / ah);
+            avail -= b * bh + a * ah;
+            boolean changed = b != bookRows || a != appRows;
+            bookRows = b;
+            appRows = a;
+            setHeight(bookPager, b * bh);
+            setHeight(appPager, a * ah);
+            return changed;
+        }
         avail -= b * bh + a * ah;
         while (true) {
             boolean canB = b < needB && avail >= bh;
@@ -501,6 +516,65 @@ public class HomeActivity extends Activity {
         setHeight(bookPager, b > 0 ? b * bh : finding ? 0 : dp(40, 30));
         setHeight(appPager, a * ah);
         return changed;
+    }
+
+    /** Space above and below the line in the handle, in dp. */
+    private static final int HANDLE_PAD = 10;
+
+    private int dpInt(float v) {
+        return dp(v);
+    }
+
+    /**
+     * The line between reading and favorites, with a small grip in the
+     * middle. Drag it to move rows between the two; it snaps to whole rows.
+     * Double-tap to go back to sharing automatically.
+     */
+    private View splitHandle() {
+        final android.widget.FrameLayout h = new android.widget.FrameLayout(this);
+        View line = rule();
+        h.addView(line, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT, dp(1), Gravity.CENTER_VERTICAL));
+        View grip = new View(this);
+        grip.setBackgroundColor(INK);
+        h.addView(grip, new android.widget.FrameLayout.LayoutParams(dp(40, 32), dp(5, 4), Gravity.CENTER));
+        final android.view.GestureDetector taps = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+                    @Override public boolean onDoubleTap(android.view.MotionEvent e) {
+                        prefs.saveBookRowsSplit(-1);
+                        Toast.makeText(HomeActivity.this, "Sharing rows automatically", Toast.LENGTH_SHORT).show();
+                        loadBooks();
+                        loadApps();
+                        return true;
+                    }
+                });
+        h.setOnTouchListener(new View.OnTouchListener() {
+            float startY;
+            int startRows;
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent e) {
+                taps.onTouchEvent(e);
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        startY = e.getRawY();
+                        startRows = bookRows;
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE: {
+                        int rows = Math.max(1, startRows + Math.round((e.getRawY() - startY) / bookRowHeight()));
+                        if (rows != bookRows) {
+                            prefs.saveBookRowsSplit(rows);
+                            loadBooks();
+                            loadApps();
+                        }
+                        return true;
+                    }
+                    default:
+                        return true;
+                }
+            }
+        });
+        return h;
     }
 
     private static void setHeight(View v, int h) {

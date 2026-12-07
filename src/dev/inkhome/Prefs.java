@@ -122,4 +122,13 @@ final class Prefs {
     void saveHomeOnLock(boolean on) {
         store.edit().putBoolean("homeOnLock", on).apply();
     }
+
+    /** Reading rows set by dragging the line between sections; -1 shares automatically. */
+    int bookRowsSplit() {
+        return store.getInt("bookRowsSplit", -1);
+    }
+
+    void saveBookRowsSplit(int rows) {
+        store.edit().putInt("bookRowsSplit", rows).apply();
+    }
 }
