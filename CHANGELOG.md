@@ -65,7 +65,8 @@
   off. Checked when you come home and after the light key.
 - The home screen fills the screen and never scrolls. Reading and favorites
   share the height in whole rows: each starts with one, and spare rows go to
-  whichever has more left over. What doesn't fit goes on further pages: swipe
+  whichever has more left over. Rows stretch a little to use up what's left,
+  so there's no gap between the sections. What doesn't fit goes on further pages: swipe
   sideways in that section, or tap its page dots. Home goes back to page one.
 - Drag the line between reading and favorites to give either one more rows.
   It snaps to whole rows and is remembered; double-tap it to share

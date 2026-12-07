@@ -391,10 +391,6 @@ public class HomeActivity extends Activity {
         });
         lists.addView(bookPager, widthMatch(0));
         hideWhileFinding.add(bookPager);
-        // spare height, when everything fits, goes between the two sections
-        View spare = new View(this);
-        lists.addView(spare, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        hideWhileFinding.add(spare);
         View handle = splitHandle();
         lists.addView(handle, widthMatch(dp(HANDLE_PAD * 2 + 1)));
         hideWhileFinding.add(handle);
@@ -448,6 +444,12 @@ public class HomeActivity extends Activity {
     private LinearLayout body;
     private SwipeFrame bookPager, appPager;
     private int bookRows = 1, appRows = 1, bookCount, appCount, bookPage, appPage;
+    /** Actual row heights after stretching to fill the space; 0 before the first layout. */
+    private int bookRowPx, appRowPx;
+
+    private int bookTileHeight() {
+        return (bookRowPx > 0 ? bookRowPx : bookRowHeight()) - dp(12, 6);
+    }
     private LinearLayout bookDots, appDots;
 
     private int bookRowHeight() {
@@ -488,12 +490,7 @@ public class HomeActivity extends Activity {
             b = Math.max(1, Math.min(split, maxB));
             a = Math.max(1, (avail - b * bh) / ah);
             avail -= b * bh + a * ah;
-            boolean changed = b != bookRows || a != appRows;
-            bookRows = b;
-            appRows = a;
-            setHeight(bookPager, b * bh);
-            setHeight(appPager, a * ah);
-            return changed;
+            return finish(b, a, Math.max(0, avail), bh, ah, finding);
         }
         avail -= b * bh + a * ah;
         while (true) {
@@ -509,12 +506,30 @@ public class HomeActivity extends Activity {
                 avail -= ah;
             }
         }
-        boolean changed = b != bookRows || a != appRows;
+        return finish(b, a, Math.max(0, avail), bh, ah, finding);
+    }
+
+    /**
+     * Rows are whole, so some height is usually left over. Rather than leave it
+     * as a gap, every row is stretched a little, each section in proportion to
+     * its share, so the line sits right under the books and favorites reach
+     * the bottom bar. Stretch is capped at half a row; anything past that
+     * (say, two apps and a big screen) stays as space under favorites.
+     */
+    private boolean finish(int b, int a, int spare, int bh, int ah, boolean finding) {
+        int bookArea = b * bh, appArea = a * ah, total = bookArea + appArea;
+        int bookExtra = total > 0 ? spare * bookArea / total : 0;
+        int appExtra = spare - bookExtra;
+        int bRow = b > 0 ? bh + Math.min(bh / 2, bookExtra / b) : bh;
+        int aRow = a > 0 ? ah + Math.min(ah / 2, appExtra / a) : ah;
+        boolean changed = b != bookRows || a != appRows || bRow != bookRowPx || aRow != appRowPx;
         bookRows = b;
         appRows = a;
+        bookRowPx = bRow;
+        appRowPx = aRow;
         // no books: just room for the "add a book" line
-        setHeight(bookPager, b > 0 ? b * bh : finding ? 0 : dp(40, 30));
-        setHeight(appPager, a * ah);
+        setHeight(bookPager, b > 0 ? b * bRow : finding ? 0 : dp(40, 30));
+        setHeight(appPager, a * aRow);
         return changed;
     }
 
@@ -561,7 +576,7 @@ public class HomeActivity extends Activity {
                         startRows = bookRows;
                         return true;
                     case android.view.MotionEvent.ACTION_MOVE: {
-                        int rows = Math.max(1, startRows + Math.round((e.getRawY() - startY) / bookRowHeight()));
+                        int rows = Math.max(1, startRows + Math.round((e.getRawY() - startY) / (float) Math.max(1, bookRowPx > 0 ? bookRowPx : bookRowHeight())));
                         if (rows != bookRows) {
                             prefs.saveBookRowsSplit(rows);
                             loadBooks();
@@ -985,7 +1000,7 @@ public class HomeActivity extends Activity {
                 GridLayout.LayoutParams rlp = new GridLayout.LayoutParams(
                         GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
                 rlp.width = 0;
-                rlp.height = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT);
+                rlp.height = bookTileHeight();
                 rlp.setMargins(0, 0, (i - start) % columns == columns - 1 ? 0 : gap, gap);
                 bookGrid.addView(tile, rlp);
                 continue;
@@ -998,7 +1013,7 @@ public class HomeActivity extends Activity {
                 GridLayout.LayoutParams rlp = new GridLayout.LayoutParams(
                         GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
                 rlp.width = 0;
-                rlp.height = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT);
+                rlp.height = bookTileHeight();
                 rlp.setMargins(0, 0, (i - start) % columns == columns - 1 ? 0 : gap, gap);
                 bookGrid.addView(tile, rlp);
                 continue;
@@ -1011,7 +1026,7 @@ public class HomeActivity extends Activity {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                     GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
             lp.width = 0;
-            lp.height = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT);
+            lp.height = bookTileHeight();
             lp.setMargins(0, 0, (i - start) % columns == columns - 1 ? 0 : gap, gap);
             bookGrid.addView(tile, lp);
         }
@@ -1032,7 +1047,7 @@ public class HomeActivity extends Activity {
         box.setPadding(pad, pad, dp(12, 8), pad);
         box.setBackground(outlined(Color.WHITE, dp(1.5f)));
 
-        int coverH = dp(BOOK_HEIGHT, BOOK_HEIGHT_COMPACT) - 2 * pad;
+        int coverH = bookTileHeight() - 2 * pad;
         int coverW = Math.round(coverH * 2f / 3f);
         android.graphics.Bitmap cover = Covers.forDisplay(this, book, coverW, coverH);
         ImageView art = new ImageView(this);
@@ -1287,7 +1302,7 @@ public class HomeActivity extends Activity {
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                 GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
         lp.width = 0;
-        lp.height = dp(TILE_HEIGHT, TILE_HEIGHT_COMPACT);
+        lp.height = appRowPx > 0 ? appRowPx : appRowHeight();
         return lp;
     }
 
