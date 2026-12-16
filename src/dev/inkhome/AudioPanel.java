@@ -24,9 +24,8 @@ import java.util.Map;
 
 /**
  * The audio box from the bottom bar: one row per kind of sound, each a strip of
- * boxes, one box per step that sound has. Tap a box to set the level; tap the
- * icon to mute, and again to bring back the level it had. No dragging: each tap
- * is one clean e-ink redraw.
+ * boxes, one box per step that sound has. Tap or slide along a row to set the
+ * level; tap the icon to mute, and again to bring back the level it had.
  *
  * Ringtone and calls only show on devices that can make calls (the Palma
  * can't). Fully muting notifications or the ringtone can need Do Not Disturb
@@ -163,29 +162,75 @@ final class AudioPanel {
         r.addView(label, new LinearLayout.LayoutParams(dp(130, 86), ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // one box per step; the boxes up to the level are filled
-        LinearLayout steps = new LinearLayout(a);
+        final LinearLayout steps = new LinearLayout(a);
         steps.setOrientation(LinearLayout.HORIZONTAL);
-        int levels = Math.max(1, max - min);
+        final int levels = Math.max(1, max - min);
         int gap = levels > 15 ? dp(1) : dp(2);
         for (int i = 1; i <= levels; i++) {
-            final int level = min + i;
             View box = new View(a);
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(level <= now ? INK : Color.WHITE);
-            g.setStroke(dp(1), INK);
-            box.setBackground(g);
-            box.setOnClickListener(v -> set(stream, level));
+            box.setBackground(boxFill(min + i <= now));
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(22, 16), 1f);
             if (i < levels) bp.rightMargin = gap;
             steps.addView(box, bp);
         }
+        // taller touch area than the boxes, so a finger can stay on the row
+        steps.setPadding(0, dp(10, 8), 0, dp(10, 8));
         r.addView(steps, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView value = text(muted ? "off" : String.valueOf(now), sp(14, 11), fonts.mono, INK);
+        final TextView value = text(muted ? "off" : String.valueOf(now), sp(14, 11), fonts.mono, INK);
+
+        // Tap or slide: the level follows the finger. While sliding only this
+        // row's boxes change, and only when the level does, so e-ink keeps up.
+        steps.setOnTouchListener(new View.OnTouchListener() {
+            int shown = now;
+
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent e) {
+                int action = e.getActionMasked();
+                if (action == android.view.MotionEvent.ACTION_DOWN) {
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                if (action == android.view.MotionEvent.ACTION_DOWN
+                        || action == android.view.MotionEvent.ACTION_MOVE
+                        || action == android.view.MotionEvent.ACTION_UP) {
+                    float x = e.getX() - v.getPaddingLeft();
+                    float width = Math.max(1, v.getWidth() - v.getPaddingLeft() - v.getPaddingRight());
+                    // left of the first box is off; each box is one step
+                    int step = (int) Math.ceil(Math.max(0f, Math.min(1f, x / width)) * levels);
+                    int level = min + step;
+                    if (level != shown) {
+                        shown = level;
+                        try {
+                            audio.setStreamVolume(stream, level, 0);
+                        } catch (SecurityException ex) {
+                            Toast.makeText(a, "Allow Ink Home Do Not Disturb access to mute this",
+                                    Toast.LENGTH_LONG).show();
+                            start(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                            return true;
+                        }
+                        int actual = audio.getStreamVolume(stream);
+                        for (int i = 0; i < steps.getChildCount(); i++) {
+                            steps.getChildAt(i).setBackground(boxFill(min + i + 1 <= actual));
+                        }
+                        value.setText(actual <= min ? "off" : String.valueOf(actual));
+                    }
+                    if (action == android.view.MotionEvent.ACTION_UP) fill(); // icon and mute state
+                    return true;
+                }
+                return action == android.view.MotionEvent.ACTION_CANCEL;
+            }
+        });
         value.setGravity(Gravity.END);
         r.addView(value, new LinearLayout.LayoutParams(dp(40, 28), ViewGroup.LayoutParams.WRAP_CONTENT));
 
         rows.addView(r);
+    }
+
+    private GradientDrawable boxFill(boolean on) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(on ? INK : Color.WHITE);
+        g.setStroke(dp(1), INK);
+        return g;
     }
 
     private void set(int stream, int level) {

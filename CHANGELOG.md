@@ -81,8 +81,8 @@
   off in personalize.
 - Audio, at the end of the bottom bar: a box with a row per kind of sound
   (media, notifications, alarms, system; ringtone and calls on devices that
-  can call). One box per volume step: tap a box to set it, tap the icon to
-  mute and again to restore.
+  can call). One box per volume step: tap or slide along a row to set it, tap the
+  icon to mute and again to restore.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
