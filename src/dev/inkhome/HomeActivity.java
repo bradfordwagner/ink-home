@@ -440,7 +440,7 @@ public class HomeActivity extends Activity {
                 secondary(Glyph.Kind.BOOKS, "Library", new Intent("com.onyx.action.LIBRARY")),
                 secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING")),
                 audioButton()),
-                widthMatch(dp(64, 44)));
+                widthMatch(dp(76, 52)));
         page.addView(bar, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
         hideWhileFinding.add(bar);
 
@@ -699,13 +699,17 @@ public class HomeActivity extends Activity {
         return box;
     }
 
+    /** Bottom bar button: icon over its name, centred, so four fit at any size. */
     private View secondary(Glyph.Kind kind, String title, final Intent intent) {
         LinearLayout cell = new LinearLayout(this);
-        cell.setOrientation(LinearLayout.HORIZONTAL);
-        cell.setGravity(Gravity.CENTER_VERTICAL);
-        cell.addView(icon(new Glyph(kind, 1.7f, INK)), sized(dp(30, 20), dp(30, 20), 0, dp(16, 8)));
-        TextView t = text(title, sp(20, 13), fonts.monoMedium, INK);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(28, 20), dp(28, 20));
+        ip.bottomMargin = dp(5, 3);
+        cell.addView(icon(new Glyph(kind, 1.7f, INK)), ip);
+        TextView t = text(title, sp(16, 11), fonts.monoMedium, INK);
         t.setSingleLine(true);
+        t.setGravity(Gravity.CENTER);
         cell.addView(t);
         cell.setOnClickListener(v -> open(intent));
         return cell;
