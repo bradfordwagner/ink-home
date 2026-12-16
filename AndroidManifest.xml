@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- only to fetch a Kindle book's cover and title once, when it's added -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- only so the audio box can fully mute notifications when asked to -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- the Boox front light keeps its state in system settings; granted by
          the user in Settings, only needed for the front light key action -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS"

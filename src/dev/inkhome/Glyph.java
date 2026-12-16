@@ -18,7 +18,8 @@ final class Glyph extends Drawable {
 
     enum Kind {
         NOTEBOOK, BOOKS, PEN, FOLDER, SLIDERS, GRID, BATTERY, WIFI, CHEVRON,
-        PROMPT, BRACES, CODE, HASH, LAMBDA, BOLT, BOOK, COFFEE, LEAF, MOON, STAR, SUN
+        PROMPT, BRACES, CODE, HASH, LAMBDA, BOLT, BOOK, COFFEE, LEAF, MOON, STAR, SUN,
+        SPEAKER, MUTED, MUSIC, BELL, RINGING, ALARM, TAP, PHONE
     }
 
     /** The ones offered as a personal mark, in the order the picker shows them. */
@@ -85,6 +86,14 @@ final class Glyph extends Drawable {
             case MOON:     moon(c);     break;
             case STAR:     star(c);     break;
             case SUN:      sun(c);      break;
+            case SPEAKER:  speaker(c, false); break;
+            case MUTED:    speaker(c, true);  break;
+            case MUSIC:    music(c);    break;
+            case BELL:     bell(c, false); break;
+            case RINGING:  bell(c, true);  break;
+            case ALARM:    alarm(c);    break;
+            case TAP:      tap(c);      break;
+            case PHONE:    phone(c);    break;
         }
         c.restore();
     }
@@ -285,6 +294,95 @@ final class Glyph extends Drawable {
         path.quadTo(19.5f, 19.5f, 6, 18);
         path.close();
         path.moveTo(3.8f, 20.2f); path.lineTo(13, 11);
+        c.drawPath(path, line);
+    }
+
+    // ---- sound
+
+    /** Speaker cone with two sound waves, or with a cross when muted. */
+    private void speaker(Canvas c, boolean muted) {
+        path.moveTo(3.5f, 9);
+        path.lineTo(7.5f, 9);
+        path.lineTo(12.5f, 4.5f);
+        path.lineTo(12.5f, 19.5f);
+        path.lineTo(7.5f, 15);
+        path.lineTo(3.5f, 15);
+        path.close();
+        if (muted) {
+            path.moveTo(16, 9.5f);  path.lineTo(21, 14.5f);
+            path.moveTo(21, 9.5f);  path.lineTo(16, 14.5f);
+        } else {
+            path.moveTo(15.5f, 9);
+            path.quadTo(17.5f, 12, 15.5f, 15);
+            path.moveTo(18, 6.5f);
+            path.quadTo(22, 12, 18, 17.5f);
+        }
+        c.drawPath(path, line);
+    }
+
+    /** Two joined quavers. */
+    private void music(Canvas c) {
+        path.addCircle(7.5f, 17.5f, 2.6f, Path.Direction.CW);
+        path.addCircle(17, 15.5f, 2.6f, Path.Direction.CW);
+        path.moveTo(10.1f, 17.5f);
+        path.lineTo(10.1f, 5.5f);
+        path.lineTo(19.6f, 3.5f);
+        path.lineTo(19.6f, 15.5f);
+        path.moveTo(10.1f, 9);
+        path.lineTo(19.6f, 7);
+        c.drawPath(path, line);
+    }
+
+    /** Bell; ringing adds a short stroke either side. */
+    private void bell(Canvas c, boolean ringing) {
+        path.moveTo(7, 16);
+        path.lineTo(7, 11);
+        path.cubicTo(7, 7.6f, 9.4f, 5.2f, 12, 5.2f);
+        path.cubicTo(14.6f, 5.2f, 17, 7.6f, 17, 11);
+        path.lineTo(17, 16);
+        path.moveTo(5, 16.5f);  path.lineTo(19, 16.5f);
+        path.moveTo(10.3f, 19);
+        path.quadTo(12, 21.2f, 13.7f, 19);
+        path.moveTo(12, 3.4f);  path.lineTo(12, 5.2f);
+        if (ringing) {
+            path.moveTo(3.5f, 8);   path.quadTo(2.6f, 11, 3.5f, 14);
+            path.moveTo(20.5f, 8);  path.quadTo(21.4f, 11, 20.5f, 14);
+        }
+        c.drawPath(path, line);
+    }
+
+    /** Alarm clock: face, hands, two bells on top. */
+    private void alarm(Canvas c) {
+        path.addCircle(12, 13, 7, Path.Direction.CW);
+        path.moveTo(12, 9.3f);
+        path.lineTo(12, 13);
+        path.lineTo(14.6f, 14.6f);
+        path.moveTo(3.8f, 6.4f);   path.lineTo(6.8f, 3.6f);
+        path.moveTo(20.2f, 6.4f);  path.lineTo(17.2f, 3.6f);
+        c.drawPath(path, line);
+    }
+
+    /** A tap: dot with a ring round it, for system sounds. */
+    private void tap(Canvas c) {
+        path.addCircle(12, 12, 2.6f, Path.Direction.CW);
+        path.addCircle(12, 12, 7.5f, Path.Direction.CW);
+        c.drawPath(path, line);
+    }
+
+    /** Telephone handset. */
+    private void phone(Canvas c) {
+        path.moveTo(6.2f, 4);
+        path.lineTo(9, 4);
+        path.lineTo(10.6f, 8);
+        path.lineTo(8.6f, 9.6f);
+        path.cubicTo(9.6f, 12, 12, 14.4f, 14.4f, 15.4f);
+        path.lineTo(16, 13.4f);
+        path.lineTo(20, 15);
+        path.lineTo(20, 17.8f);
+        path.cubicTo(20, 19, 19, 20, 17.8f, 20);
+        path.cubicTo(10, 19.5f, 4.5f, 14, 4, 6.2f);
+        path.cubicTo(4, 5, 5, 4, 6.2f, 4);
+        path.close();
         c.drawPath(path, line);
     }
 

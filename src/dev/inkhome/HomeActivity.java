@@ -438,7 +438,8 @@ public class HomeActivity extends Activity {
         bar.addView(row(
                 secondary(Glyph.Kind.FOLDER, "Files", new Intent("com.onyx.action.STORAGE")),
                 secondary(Glyph.Kind.BOOKS, "Library", new Intent("com.onyx.action.LIBRARY")),
-                secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING"))),
+                secondary(Glyph.Kind.SLIDERS, "Settings", new Intent("com.onyx.action.SETTING")),
+                audioButton()),
                 widthMatch(dp(64, 44)));
         page.addView(bar, widthMatch(LinearLayout.LayoutParams.WRAP_CONTENT));
         hideWhileFinding.add(bar);
@@ -707,6 +708,13 @@ public class HomeActivity extends Activity {
         t.setSingleLine(true);
         cell.addView(t);
         cell.setOnClickListener(v -> open(intent));
+        return cell;
+    }
+
+    /** Bottom bar: opens the audio box with a slider per kind of sound. */
+    private View audioButton() {
+        View cell = secondary(Glyph.Kind.SPEAKER, "Audio", null);
+        cell.setOnClickListener(v -> AudioPanel.show(this));
         return cell;
     }
 

@@ -79,6 +79,10 @@
 - Home when locked: when the screen turns off, Ink Home comes to the front,
   so waking the device starts on the home screen. On by default; switch it
   off in personalize.
+- Audio, at the end of the bottom bar: a box with a row per kind of sound
+  (media, notifications, alarms, system; ringtone and calls on devices that
+  can call). One box per volume step: tap a box to set it, tap the icon to
+  mute and again to restore.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
