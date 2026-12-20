@@ -208,14 +208,6 @@ public class HomeActivity extends Activity {
                 break;
             }
             case KeyActions.BRIGHTNESS: KeyActions.brightnessPanel(this); break;
-            case KeyActions.INVERT:
-                if (!KeyActions.toggleInversion(this)) {
-                    // no permission to flip it directly: open Android's colour
-                    // inversion screen (or Accessibility), one tap from there
-                    Toast.makeText(this, "Colour inversion is in Accessibility", Toast.LENGTH_SHORT).show();
-                    KeyActions.openInversionSettings(this);
-                }
-                break;
             case KeyActions.REFRESH: CleanRefresh.run(this); break;
             case KeyActions.FIND: openFind(); break;
             case KeyActions.SCROLL_DOWN: appPage++; loadApps(); break; // next page of apps

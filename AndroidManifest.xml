@@ -13,10 +13,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- only so the audio box can fully mute notifications when asked to -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-    <!-- only for the "invert colours" key action; granted once over adb:
-         adb shell pm grant dev.inkhome android.permission.WRITE_SECURE_SETTINGS -->
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
-        tools:ignore="ProtectedPermissions" />
     <!-- the Boox front light keeps its state in system settings; granted by
          the user in Settings, only needed for the front light key action -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS"
