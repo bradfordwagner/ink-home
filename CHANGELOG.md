@@ -86,7 +86,8 @@
 - New volume key action: invert colours, which flips Android's colour
   inversion for the whole device. Needs a one-time permission granted from a
   computer (`adb shell pm grant dev.inkhome android.permission.WRITE_SECURE_SETTINGS`);
-  without it, pressing the key shows that command.
+  without it, pressing the key opens Android's colour inversion screen,
+  one switch from there.
 - Find has an "Update apps" line at the top that opens the Play Store's
   Manage apps screen, with how many updates are waiting. The count comes from
   the Play Store's own notification, so it needs notification access ("show

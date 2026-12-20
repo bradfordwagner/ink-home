@@ -210,19 +210,10 @@ public class HomeActivity extends Activity {
             case KeyActions.BRIGHTNESS: KeyActions.brightnessPanel(this); break;
             case KeyActions.INVERT:
                 if (!KeyActions.toggleInversion(this)) {
-                    TextView how = new TextView(this);
-                    how.setText("Inverting colours needs a one-time permission from a computer. "
-                            + "With USB debugging on, connect the Palma and run:\n\n"
-                            + "adb shell pm grant " + getPackageName()
-                            + " android.permission.WRITE_SECURE_SETTINGS\n\nThen press again.");
-                    how.setTextIsSelectable(true);
-                    how.setTextSize(13);
-                    how.setPadding(dp(20), dp(8), dp(20), 0);
-                    new AlertDialog.Builder(this)
-                            .setTitle("Allow inverting colours")
-                            .setView(how)
-                            .setPositiveButton("OK", null)
-                            .show();
+                    // no permission to flip it directly: open Android's colour
+                    // inversion screen (or Accessibility), one tap from there
+                    Toast.makeText(this, "Turn on colour inversion here", Toast.LENGTH_SHORT).show();
+                    open(KeyActions.inversionSettings(this));
                 }
                 break;
             case KeyActions.REFRESH: CleanRefresh.run(this); break;

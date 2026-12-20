@@ -86,7 +86,8 @@ final class KeyActions {
     /**
      * Flips Android's colour inversion for the whole device. That's a secure
      * setting, so Ink Home needs WRITE_SECURE_SETTINGS, which can only be
-     * granted once from a computer over adb. Returns false if not granted.
+     * granted once from a computer over adb. Returns false if not granted;
+     * the key then opens the colour inversion screen instead.
      */
     static boolean toggleInversion(Context c) {
         try {
@@ -96,6 +97,26 @@ final class KeyActions {
         } catch (SecurityException e) {
             return false;
         }
+    }
+
+    /**
+     * Android's colour inversion screen, where it's one switch. That screen
+     * has no public shortcut; this tries its component, then the
+     * Accessibility screen it lives in.
+     */
+    static Intent inversionSettings(Context c) {
+        Intent direct = new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+                .putExtra(Intent.EXTRA_COMPONENT_NAME,
+                        "com.android.server.accessibility.ColorInversion")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent screen = new Intent(Intent.ACTION_MAIN)
+                .setClassName("com.android.settings",
+                        "com.android.settings.Settings$ColorInversionSettingsActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (screen.resolveActivity(c.getPackageManager()) != null) return screen;
+        if (direct.resolveActivity(c.getPackageManager()) != null) return direct;
+        return new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
     static void brightnessPanel(Context c) {
