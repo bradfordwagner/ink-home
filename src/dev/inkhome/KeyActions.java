@@ -124,39 +124,6 @@ final class KeyActions {
         }
     }
 
-    /** TEMPORARY: settings whose names mention dark, night, invert or reverse, in all three tables. */
-    static String darkReport(Context c) {
-        StringBuilder out = new StringBuilder();
-        android.net.Uri[] tables = {
-            android.provider.Settings.System.CONTENT_URI,
-            android.provider.Settings.Secure.CONTENT_URI,
-            android.provider.Settings.Global.CONTENT_URI,
-        };
-        String[] names = {"system", "secure", "global"};
-        for (int t = 0; t < tables.length; t++) {
-            out.append(names[t]).append(":\n");
-            try (android.database.Cursor cur = c.getContentResolver().query(
-                    tables[t], new String[]{"name", "value"}, null, null, null)) {
-                if (cur == null) { out.append(" (no access)\n"); continue; }
-                int n = 0;
-                while (cur.moveToNext()) {
-                    String k = cur.getString(0);
-                    if (k == null) continue;
-                    String l = k.toLowerCase(java.util.Locale.ROOT);
-                    if (l.contains("dark") || l.contains("night") || l.contains("invert")
-                            || l.contains("reverse") || l.contains("onyx_theme") || l.contains("ui_mode")) {
-                        out.append(' ').append(k).append('=').append(cur.getString(1)).append('\n');
-                        n++;
-                    }
-                }
-                if (n == 0) out.append(" (none)\n");
-            } catch (Throwable e) {
-                out.append(" read failed: ").append(e.getClass().getSimpleName()).append('\n');
-            }
-        }
-        return out.toString();
-    }
-
     static void brightnessPanel(Context c) {
         c.sendBroadcast(new Intent("action.show.brightness.dialog"));
     }
