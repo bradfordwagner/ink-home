@@ -11,8 +11,8 @@ BASE="https://repo1.maven.org/maven2/$GROUP/$NAME/$VERSION/$NAME-$VERSION.aar"
 
 mkdir -p libs
 tmp=$(mktemp -d)
-curl -sSfL -o "$tmp/lib.aar" "$BASE"
-want=$(curl -sSfL "$BASE.sha1" | cut -c1-40)
+curl -sSfL --retry 6 --retry-all-errors --retry-delay 15 -o "$tmp/lib.aar" "$BASE"
+want=$(curl -sSfL --retry 6 --retry-all-errors --retry-delay 15 "$BASE.sha1" | cut -c1-40)
 have=$(sha1sum "$tmp/lib.aar" 2>/dev/null | cut -c1-40 || shasum "$tmp/lib.aar" | cut -c1-40)
 [ "$want" = "$have" ] || { echo "checksum mismatch for $NAME $VERSION" >&2; exit 1; }
 (cd "$tmp" && unzip -q -o lib.aar classes.jar)
