@@ -67,6 +67,18 @@
             </intent-filter>
         </activity>
 
+        <!-- reads only the Play Store's "updates available" notification, for
+             the count in find; does nothing until notification access is granted -->
+        <service
+            android:name=".PlayUpdates"
+            android:exported="true"
+            android:label="Ink Home: Play Store update count"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <activity
             android:name=".AddBookActivity"
             android:exported="false"

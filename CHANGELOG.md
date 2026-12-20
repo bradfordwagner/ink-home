@@ -87,6 +87,10 @@
   inversion for the whole device. Needs a one-time permission granted from a
   computer (`adb shell pm grant dev.inkhome android.permission.WRITE_SECURE_SETTINGS`);
   without it, pressing the key shows that command.
+- Find has an "Update apps" line at the top that opens the Play Store's
+  Manage apps screen, with how many updates are waiting. The count comes from
+  the Play Store's own notification, so it needs notification access ("show
+  count" asks for it) and is blank when Play doesn't post one.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0

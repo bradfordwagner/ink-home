@@ -76,7 +76,9 @@ public class HomeActivity extends Activity {
     private float builtAtZoom;
     private Glyph batteryGlyph;
     private ImageView lightMark;
-    private LinearLayout searchRow;
+    private LinearLayout searchRow, updatesLine;
+    private View searchWrap;
+    private TextView updatesText, updatesAccess;
     private EditText searchField;
     private TextView findLink;
     /** What's typed in find, or null when find is closed. */
@@ -502,7 +504,7 @@ public class HomeActivity extends Activity {
         int header = dp(36, 30);
         int fixed = header; // favorites header
         if (finding) {
-            fixed += searchRow.getHeight() > 0 ? searchRow.getHeight() : dp(64, 52);
+            fixed += searchWrap.getHeight() > 0 ? searchWrap.getHeight() : dp(100, 84);
         } else {
             fixed += header + dpInt(HANDLE_PAD * 2 + 1); // reading header and the handle between
             if (bookCount == 0) fixed += dp(40, 30); // the "add a book" hint
@@ -781,6 +783,7 @@ public class HomeActivity extends Activity {
                 if (query == null) return;
                 query = t.toString().trim();
                 appPage = 0;
+                showUpdates();
                 loadApps();
             }
         });
@@ -796,15 +799,51 @@ public class HomeActivity extends Activity {
         cancel.setPadding(dp(16), dp(8), 0, dp(8));
         cancel.setOnClickListener(v -> closeFind());
         searchRow.addView(cancel);
-        searchRow.setVisibility(View.GONE);
-        return searchRow;
+
+        // a second line under the field: Play Store updates, with the count
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(searchRow);
+        updatesLine = new LinearLayout(this);
+        updatesLine.setGravity(Gravity.CENTER_VERTICAL);
+        updatesLine.setPadding(0, 0, 0, dp(10, 8));
+        updatesText = text("", sp(16, 12), fonts.monoMedium, INK);
+        updatesText.setPaintFlags(updatesText.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        updatesText.setOnClickListener(v -> open(PlayUpdates.updatesScreen(this)));
+        updatesLine.addView(updatesText, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        updatesAccess = text("show count", sp(14, 11), fonts.mono, GRAPHITE);
+        updatesAccess.setPaintFlags(updatesAccess.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        updatesAccess.setPadding(dp(12), dp(6), 0, dp(6));
+        updatesAccess.setOnClickListener(v -> open(PlayUpdates.accessScreen()));
+        updatesLine.addView(updatesAccess);
+        wrap.addView(updatesLine);
+        searchWrap = wrap;
+        wrap.setVisibility(View.GONE);
+        return wrap;
+    }
+
+    /**
+     * The "Update apps" line in find: shown with nothing typed, or when what's
+     * typed fuzzily matches "update". Carries the waiting count when known.
+     */
+    private void showUpdates() {
+        if (updatesLine == null) return;
+        boolean show = query == null || query.isEmpty()
+                || fuzzyScore("update apps", query.toLowerCase(Locale.ROOT).replace(" ", "")) > Integer.MIN_VALUE;
+        updatesLine.setVisibility(show ? View.VISIBLE : View.GONE);
+        int n = PlayUpdates.waiting(this);
+        updatesText.setText(n < 0 ? "Update apps \u203A"
+                : n == 0 ? "Update apps \u00B7 none waiting \u203A"
+                : "Update apps \u00B7 " + n + " waiting \u203A");
+        updatesAccess.setVisibility(n < 0 ? View.VISIBLE : View.GONE);
     }
 
     private void openFind() {
         findApps = Apps.load(this);
         query = "";
         searchField.setText("");
-        searchRow.setVisibility(View.VISIBLE);
+        searchWrap.setVisibility(View.VISIBLE);
+        showUpdates();
         for (View v : hideWhileFinding) v.setVisibility(View.GONE);
         appPage = 0;
         searchField.requestFocus();
@@ -818,7 +857,7 @@ public class HomeActivity extends Activity {
         findApps = null;
         keyboard(false);
         searchField.clearFocus();
-        searchRow.setVisibility(View.GONE);
+        searchWrap.setVisibility(View.GONE);
         for (View v : hideWhileFinding) v.setVisibility(View.VISIBLE);
         loadApps();
     }
