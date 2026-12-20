@@ -100,23 +100,28 @@ final class KeyActions {
     }
 
     /**
-     * Android's colour inversion screen, where it's one switch. That screen
-     * has no public shortcut; this tries its component, then the
-     * Accessibility screen it lives in.
+     * Opens Android's colour inversion screen, where it's one switch. That
+     * screen has no public shortcut and Boox keeps some routes private, so
+     * each is tried in turn, ending with the Accessibility screen it lives in,
+     * which apps may always open.
      */
-    static Intent inversionSettings(Context c) {
-        Intent direct = new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
-                .putExtra(Intent.EXTRA_COMPONENT_NAME,
-                        "com.android.server.accessibility.ColorInversion")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        Intent screen = new Intent(Intent.ACTION_MAIN)
-                .setClassName("com.android.settings",
-                        "com.android.settings.Settings$ColorInversionSettingsActivity")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (screen.resolveActivity(c.getPackageManager()) != null) return screen;
-        if (direct.resolveActivity(c.getPackageManager()) != null) return direct;
-        return new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    static void openInversionSettings(Context c) {
+        Intent[] tries = {
+            new Intent(Intent.ACTION_MAIN).setClassName("com.android.settings",
+                    "com.android.settings.Settings$ColorInversionSettingsActivity"),
+            new Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+                    .putExtra(Intent.EXTRA_COMPONENT_NAME,
+                            "com.android.server.accessibility.ColorInversion"),
+            new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS),
+        };
+        for (Intent i : tries) {
+            try {
+                c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            } catch (RuntimeException ignored) {
+                // private or missing on this firmware: try the next
+            }
+        }
     }
 
     static void brightnessPanel(Context c) {

@@ -212,8 +212,8 @@ public class HomeActivity extends Activity {
                 if (!KeyActions.toggleInversion(this)) {
                     // no permission to flip it directly: open Android's colour
                     // inversion screen (or Accessibility), one tap from there
-                    Toast.makeText(this, "Turn on colour inversion here", Toast.LENGTH_SHORT).show();
-                    open(KeyActions.inversionSettings(this));
+                    Toast.makeText(this, "Colour inversion is in Accessibility", Toast.LENGTH_SHORT).show();
+                    KeyActions.openInversionSettings(this);
                 }
                 break;
             case KeyActions.REFRESH: CleanRefresh.run(this); break;
