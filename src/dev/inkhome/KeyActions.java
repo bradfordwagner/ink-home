@@ -20,11 +20,11 @@ final class KeyActions {
 
     static final String NONE = "none", VOLUME = "volume", BIGGER = "bigger", SMALLER = "smaller",
             LIGHT = "light", BRIGHTNESS = "brightness", REFRESH = "refresh", BOOK = "book",
-            FIND = "find", SCROLL_DOWN = "scrollDown", SCROLL_UP = "scrollUp", APP = "app:";
+            FIND = "find", SCROLL_DOWN = "scrollDown", SCROLL_UP = "scrollUp", INVERT = "invert", APP = "app:";
 
     /** Picker order; "open an app" is added after these. */
     static final String[] CHOICES = {
-        LIGHT, BRIGHTNESS, BIGGER, SMALLER, REFRESH, BOOK, FIND, SCROLL_DOWN, SCROLL_UP, VOLUME, NONE
+        LIGHT, BRIGHTNESS, INVERT, BIGGER, SMALLER, REFRESH, BOOK, FIND, SCROLL_DOWN, SCROLL_UP, VOLUME, NONE
     };
 
     private KeyActions() { }
@@ -53,6 +53,7 @@ final class KeyActions {
         switch (action) {
             case LIGHT: return "front light on/off";
             case BRIGHTNESS: return "brightness panel";
+            case INVERT: return "invert colours";
             case BIGGER: return "bigger";
             case SMALLER: return "smaller";
             case REFRESH: return "clean refresh";
@@ -79,6 +80,23 @@ final class KeyActions {
     }
 
     // ---- the actions that talk to the firmware
+
+    private static final String INVERSION = "accessibility_display_inversion_enabled";
+
+    /**
+     * Flips Android's colour inversion for the whole device. That's a secure
+     * setting, so Ink Home needs WRITE_SECURE_SETTINGS, which can only be
+     * granted once from a computer over adb. Returns false if not granted.
+     */
+    static boolean toggleInversion(Context c) {
+        try {
+            android.content.ContentResolver r = c.getContentResolver();
+            int on = android.provider.Settings.Secure.getInt(r, INVERSION, 0);
+            return android.provider.Settings.Secure.putInt(r, INVERSION, on == 1 ? 0 : 1);
+        } catch (SecurityException e) {
+            return false;
+        }
+    }
 
     static void brightnessPanel(Context c) {
         c.sendBroadcast(new Intent("action.show.brightness.dialog"));

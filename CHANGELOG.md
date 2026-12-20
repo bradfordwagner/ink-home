@@ -83,6 +83,10 @@
   (media, notifications, alarms, system; ringtone and calls on devices that
   can call). One box per volume step: tap or slide along a row to set it, tap the
   icon to mute and again to restore.
+- New volume key action: invert colours, which flips Android's colour
+  inversion for the whole device. Needs a one-time permission granted from a
+  computer (`adb shell pm grant dev.inkhome android.permission.WRITE_SECURE_SETTINGS`);
+  without it, pressing the key shows that command.
 - Builds no longer publish a release on every push; run the workflow by hand.
 
 ## 1.2.0
