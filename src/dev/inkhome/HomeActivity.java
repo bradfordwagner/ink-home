@@ -212,8 +212,21 @@ public class HomeActivity extends Activity {
                 if (!KeyActions.toggleInversion(this)) {
                     // no permission to flip it directly: open Android's colour
                     // inversion screen (or Accessibility), one tap from there
-                    Toast.makeText(this, "Colour inversion is in Accessibility", Toast.LENGTH_SHORT).show();
-                    KeyActions.openInversionSettings(this);
+                    // TEMPORARY: show dark-mode related settings, to find Boox's switch
+                    TextView rep = new TextView(this);
+                    rep.setText(KeyActions.darkReport(this));
+                    rep.setTextSize(11);
+                    rep.setTypeface(android.graphics.Typeface.MONOSPACE);
+                    rep.setTextIsSelectable(true);
+                    rep.setPadding(dp(20), dp(8), dp(20), 0);
+                    android.widget.ScrollView sv = new android.widget.ScrollView(this);
+                    sv.addView(rep);
+                    new AlertDialog.Builder(this)
+                            .setTitle("Dark mode settings")
+                            .setView(sv)
+                            .setPositiveButton("Accessibility", (d, w) -> KeyActions.openInversionSettings(this))
+                            .setNegativeButton("Close", null)
+                            .show();
                 }
                 break;
             case KeyActions.REFRESH: CleanRefresh.run(this); break;
