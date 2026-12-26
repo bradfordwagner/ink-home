@@ -24,20 +24,37 @@ final class Tile extends FrameLayout {
     private final TextView name, badge;
     private final LinearLayout body;
     private final int stroke;
+    private final boolean wide;
 
     Tile(Context c, Apps.App app, boolean compact, boolean appIcons, boolean bold) {
+        this(c, app, compact, appIcons, bold, false);
+    }
+
+    /**
+     * wide: an outlined box with the icon on the left and the name beside it,
+     * up to two lines, matching the book tiles.
+     */
+    Tile(Context c, Apps.App app, boolean compact, boolean appIcons, boolean bold, boolean wide) {
         super(c);
         this.app = app;
+        this.wide = wide;
         Fonts fonts = Fonts.get(c);
         float density = c.getResources().getDisplayMetrics().density;
         stroke = Math.max(1, Math.round(1.5f * density));
         int iconPx = Math.round((compact ? 36 : 56) * density);
 
         body = new LinearLayout(c);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setGravity(Gravity.CENTER_HORIZONTAL);
         int pad = Math.round(6 * density);
-        body.setPadding(pad, Math.round((compact ? 4 : 8) * density), pad, pad);
+        if (wide) {
+            body.setOrientation(LinearLayout.HORIZONTAL);
+            body.setGravity(Gravity.CENTER_VERTICAL);
+            int wp = Math.round((compact ? 8 : 12) * density);
+            body.setPadding(wp, 0, wp, 0);
+        } else {
+            body.setOrientation(LinearLayout.VERTICAL);
+            body.setGravity(Gravity.CENTER_HORIZONTAL);
+            body.setPadding(pad, Math.round((compact ? 4 : 8) * density), pad, pad);
+        }
 
         ImageView icon = new ImageView(c);
         Bitmap bw = appIcons ? BwIcon.get(c.getPackageManager(), app, iconPx) : null;
@@ -55,17 +72,27 @@ final class Tile extends FrameLayout {
 
         name = new TextView(c);
         name.setText(app.label);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 12 : 16);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, wide ? (compact ? 14 : 18) : (compact ? 12 : 16));
         name.setTypeface(bold ? fonts.monoBold : fonts.mono);
         name.setTextColor(Color.BLACK);
         name.setIncludeFontPadding(false);
-        name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setGravity(Gravity.CENTER_HORIZONTAL);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        np.topMargin = Math.round((compact ? 6 : 9) * density);
+        LinearLayout.LayoutParams np;
+        if (wide) {
+            name.setMaxLines(2);
+            name.setLineSpacing(2 * density, 1f);
+            name.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            np.leftMargin = Math.round((compact ? 10 : 14) * density);
+        } else {
+            name.setSingleLine(true);
+            name.setGravity(Gravity.CENTER_HORIZONTAL);
+            np = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            np.topMargin = Math.round((compact ? 6 : 9) * density);
+        }
         body.addView(name, np);
+        if (wide) setPicked(false);
         addView(body, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         badge = new TextView(c);
@@ -99,10 +126,10 @@ final class Tile extends FrameLayout {
 
     /** Framed in black, for the first tap of a swap. */
     void setPicked(boolean picked) {
-        if (picked) {
+        if (picked || wide) {
             GradientDrawable g = new GradientDrawable();
             g.setColor(Color.WHITE);
-            g.setStroke(stroke * 2, Color.BLACK);
+            g.setStroke(picked ? stroke * 2 : stroke, Color.BLACK);
             body.setBackground(g);
         } else {
             body.setBackground(null);

@@ -2,6 +2,7 @@
 
 ## 1.4.0
 
+- Favorites and app lists use wide outlined tiles, two across, with the icon beside the full name, to match the book tiles.
 - Apps are a grid of tiles: icon on top, name underneath. Three across on the
   Palma, five on the 10" tablets.
 - Icons are drawn pure black on white, one bit per pixel at the exact size shown.

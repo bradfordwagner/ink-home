@@ -50,8 +50,12 @@ public class HomeActivity extends Activity {
     static final int INK = Color.BLACK;
     static final int GRAPHITE = 0xFF4A4A4A;
 
-    private static final int COLUMNS = 5;
-    private static final int COLUMNS_COMPACT = 3;
+    /** Wide app tiles (icon beside name, outlined like the books). */
+    private static final int COLUMNS = 3;
+    private static final int COLUMNS_COMPACT = 2;
+    /** Wide tile box height, in dp; the row adds the gap underneath. */
+    static final int WIDE_HEIGHT = 76;
+    static final int WIDE_HEIGHT_COMPACT = 56;
     static final int TILE_HEIGHT = 128;
     static final int TILE_HEIGHT_COMPACT = 86;
 
@@ -472,7 +476,7 @@ public class HomeActivity extends Activity {
     }
 
     private int appRowHeight() {
-        return dp(TILE_HEIGHT, TILE_HEIGHT_COMPACT);
+        return dp(WIDE_HEIGHT, WIDE_HEIGHT_COMPACT) + dp(12, 6);
     }
 
     /**
@@ -1343,10 +1347,11 @@ public class HomeActivity extends Activity {
         boolean appIcons = prefs.appIcons();
         appGrid.removeAllViews();
         boolean first = true;
+        int cell = 0;
         for (final Apps.App app : onPage) {
             final boolean isPinned = pins.contains(app.key());
             // in the full list, pinned apps stand out in bold
-            Tile tile = new Tile(this, app, compact, appIcons, isPinned && !favoritesOnly && !finding);
+            Tile tile = new Tile(this, app, compact, appIcons, isPinned && !favoritesOnly && !finding, true);
             // while finding, the top match is framed: Enter opens it
             if (finding && first && !query.isEmpty()) tile.setPicked(true);
             first = false;
@@ -1358,15 +1363,19 @@ public class HomeActivity extends Activity {
                 appMenu(app, isPinned);
                 return true;
             });
-            appGrid.addView(tile, gridCell());
+            appGrid.addView(tile, gridCell(cell++));
         }
     }
 
-    private GridLayout.LayoutParams gridCell() {
+    /** Same spacing as the book tiles: a gap to the right (not on the last column) and below. */
+    private GridLayout.LayoutParams gridCell(int index) {
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
                 GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+        int gap = dp(12, 6);
+        int columns = appGrid.getColumnCount();
         lp.width = 0;
-        lp.height = appRowPx > 0 ? appRowPx : appRowHeight();
+        lp.height = (appRowPx > 0 ? appRowPx : appRowHeight()) - gap;
+        lp.setMargins(0, 0, index % columns == columns - 1 ? 0 : gap, gap);
         return lp;
     }
 
